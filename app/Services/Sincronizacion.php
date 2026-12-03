@@ -18,12 +18,15 @@ class Sincronizacion
      * unica: columna única natural (usuario, slug, código de barras) para adoptar registros que la web ya tenía.
      * fks: columna => tabla padre ("!" al final = obligatoria).  excluir: columnas que NO se pisan (las maneja el otro lado).
      * retroceso: segundos que se re-leen hacia atrás en cada ronda (reenviar es inofensivo: se guarda por clave).
-     * Las columnas sin FK (unidad_medida_id, rol_id) son catálogos fijos con el mismo id en ambos lados.
+     * completa: tabla minúscula que se envía entera cada ronda (sin cursor).
      */
     public const TABLAS = [
+        // Catálogos fijos pero imprescindibles: viajan completos y por clave natural (así no se depende de que los ids coincidan).
+        'roles' => ['clave' => 'nivel', 'completa' => true, 'fks' => []],
         'sucursales' => ['clave' => 'codigo', 'cursor' => 'modificado_en', 'fks' => []],
         'usuarios' => ['clave' => 'uuid', 'unica' => 'usuario', 'cursor' => 'modificado_en', 'excluir' => ['remember_token'],
-            'fks' => ['sucursal_id' => 'sucursales', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
+            'fks' => ['rol_id' => 'roles!', 'sucursal_id' => 'sucursales', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
+        'unidades_medida' => ['clave' => 'abreviatura', 'unica' => 'nombre', 'cursor' => 'modificado_en', 'fks' => ['creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
         'temporadas' => ['clave' => 'slug', 'cursor' => 'modificado_en', 'fks' => ['creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
         // Sitio: logo/textos y banners (las imágenes viajan aparte, ver SincronizacionArchivos).
         'configuracion_sitio' => ['clave' => 'clave', 'cursor' => 'modificado_en', 'fks' => ['creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
@@ -33,7 +36,7 @@ class Sincronizacion
             'fks' => ['categoria_id' => 'categorias', 'marca_id' => 'marcas', 'temporada_id' => 'temporadas', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
         'banners' => ['clave' => 'uuid', 'cursor' => 'modificado_en', 'fks' => ['producto_id' => 'productos', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
         'articulos' => ['clave' => 'uuid', 'unica' => 'codigo_barras', 'cursor' => 'modificado_en', 'excluir' => ['stock_apartado'],
-            'fks' => ['producto_id' => 'productos!', 'contiene_articulo_id' => 'articulos', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
+            'fks' => ['producto_id' => 'productos!', 'unidad_medida_id' => 'unidades_medida!', 'contiene_articulo_id' => 'articulos', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
         'precios_mayoreo' => ['clave' => 'uuid', 'cursor' => 'modificado_en', 'fks' => ['articulo_id' => 'articulos!', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
         'promociones' => ['clave' => 'uuid', 'cursor' => 'modificado_en', 'fks' => ['articulo_id' => 'articulos!', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
         'cortes_caja' => ['clave' => 'uuid', 'cursor' => 'COALESCE(cerrado_en, abierto_en)', 'retroceso' => 259200,
@@ -96,6 +99,11 @@ class Sincronizacion
     public function pagina(string $tabla, ?string $cursor, ?array $despuesDe = null, int $limite = 300): array
     {
         $def = self::TABLAS[$tabla];
+        if (! empty($def['completa'])) {
+            $filas = DB::table($tabla)->orderBy('id')->get();
+
+            return [$this->paraEnviar($tabla, $filas), null, $filas->pluck('id')->all()];
+        }
         $expr = $def['cursor'];
         $q = DB::table($tabla)->select('*')->selectRaw("$expr as _c");
 

@@ -74,9 +74,11 @@ Artisan::command('sync:web {--desde-cero : Vuelve a enviar y pedir todo}', funct
                 $enviar($tabla, $filas);
                 $subidos += count($filas);
                 $despues = $llave;
-                $guardar("cursor:$tabla", $llave[0].'|'.$llave[1]);
+                if ($llave) {
+                    $guardar("cursor:$tabla", $llave[0].'|'.$llave[1]);
+                }
                 $idsPadre[$tabla] = array_merge($idsPadre[$tabla] ?? [], $ids);
-            } while (count($filas) >= 300);
+            } while ($llave && count($filas) >= 300);
         }
 
         // ───── 2) Bajar ─────
