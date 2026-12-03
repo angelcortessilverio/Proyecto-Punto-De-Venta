@@ -1,0 +1,7 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "deploy": {
+    "startCommand": "php artisan migrate --force && php artisan config:cache && cd public && php -d upload_max_filesize=8M -d post_max_size=12M -S 0.0.0.0:$PORT ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php",
+    "restartPolicyType": "ON_FAILURE"
+  }
+}

@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class VentaDetalle extends Model
+{
+    use \App\Models\Concerns\ConUuid;
+
+    protected $table = 'venta_detalles';
+    public $timestamps = false;
+    protected $guarded = ['id'];
+    protected $casts = [
+        'cantidad' => 'decimal:3',
+        'precio_unitario' => 'decimal:2',
+        'costo_unitario' => 'decimal:2',
+        'subtotal' => 'decimal:2',
+    ];
+
+    public function venta(): BelongsTo
+    {
+        return $this->belongsTo(Venta::class);
+    }
+
+    public function articulo(): BelongsTo
+    {
+        return $this->belongsTo(Articulo::class);
+    }
+}

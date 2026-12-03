@@ -1,0 +1,8 @@
+# Todo lo que llega a la carpeta del proyecto se atiende desde /public.
+# Así la URL queda http://localhost/dulceria/ (sin /public) y, sobre todo,
+# archivos internos como .env, app/, vendor/ o storage/ ya no se pueden abrir desde el navegador.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^$ public/ [L]
+    RewriteRule ^(?!public/)(.*)$ public/$1 [L]
+</IfModule>
