@@ -95,6 +95,18 @@
                 </a>
             @endif
         </nav>
+        @if ($sync = \App\Http\Controllers\Panel\SincronizacionController::estado())
+            <div class="m-3 rounded-lg border px-3 py-2 text-xs {{ $sync['ok'] ? 'border-pink-500 bg-pink-800/40' : 'border-amber-300 bg-amber-100 text-amber-900' }}">
+                <div class="font-medium">{{ $sync['ok'] ? '✓ Sincronizado con la web' : '⚠ Sin sincronizar' }}</div>
+                <div class="mt-0.5 opacity-90">{{ $sync['mensaje'] }}</div>
+                @if ($sync['hora'])<div class="mt-0.5 opacity-75">Última vez: {{ $sync['hora']->diffForHumans() }}</div>@endif
+                @if ($u->tieneNivel(\App\Models\Rol::DUENO))
+                    <form method="POST" action="{{ route('panel.sincronizar') }}" class="mt-2">@csrf
+                        <button class="w-full rounded border border-current px-2 py-1 font-medium hover:bg-white/10">Sincronizar ahora</button>
+                    </form>
+                @endif
+            </div>
+        @endif
     </aside>
 
     <div class="flex min-w-0 flex-1 flex-col">

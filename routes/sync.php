@@ -23,13 +23,20 @@ Artisan::command('sync:web {--desde-cero : Vuelve a enviar y pedir todo}', funct
     $guardar = fn (string $k, string $v) => DB::table('sync_estado')
         ->upsert([['clave' => $k, 'valor' => $v, 'actualizado_en' => now()]], ['clave'], ['valor', 'actualizado_en']);
     $cero = (bool) $this->option('desde-cero');
+    // Resultado de la última ronda: lo muestra el panel («Sincronizado hace 3 min» o por qué falló).
+    $registrar = fn (bool $ok, string $mensaje) => $guardar('sync_ultimo', json_encode(['ok' => $ok, 'mensaje' => $mensaje, 'hora' => now()->toDateTimeString()], JSON_UNESCAPED_UNICODE));
 
     try {
         $ping = $http()->get("$url/api/sync/estado");
     } catch (Throwable $e) {
+        $registrar(false, 'Sin conexión con la web (se reintenta solo).');
+
         return $this->comment('Sin conexión con la web; se reintenta luego.');
     }
     if (! $ping->successful()) {
+        $registrar(false, $ping->status() === 401
+            ? 'La clave de sincronización (sync_token) no coincide con la de la web.'
+            : 'La web respondió '.$ping->status().' '.$ping->json('error', ''));
         $this->error('La web respondió '.$ping->status().': '.$ping->json('error', ''));
 
         return 1;
@@ -141,11 +148,13 @@ Artisan::command('sync:web {--desde-cero : Vuelve a enviar y pedir todo}', funct
             }
         }
     } catch (Throwable $e) {
+        $registrar(false, 'Error al sincronizar: '.substr($e->getMessage(), 0, 200));
         $this->error($e->getMessage());
 
         return 1;
     }
     $guardar('ultima_sync', now()->toDateTimeString());
+    $registrar(true, "Sincronizado: $subidos enviados, $bajados recibidos.");
     $this->info("Sincronizado: $subidos enviados, $bajados recibidos.");
 })->purpose('Sincroniza la PC con la web (sube ventas/inventario/catálogo y baja pedidos en línea, clientes y chat)');
 
