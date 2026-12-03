@@ -99,6 +99,7 @@
             <div class="m-3 rounded-lg border px-3 py-2 text-xs {{ $sync['ok'] ? 'border-pink-500 bg-pink-800/40' : 'border-amber-300 bg-amber-100 text-amber-900' }}">
                 <div class="font-medium">{{ $sync['ok'] ? '✓ Sincronizado con la web' : '⚠ Sin sincronizar' }}</div>
                 <div class="mt-0.5 opacity-90">{{ $sync['mensaje'] }}</div>
+                @if ($sync['actualizacion'])<div class="mt-1 rounded bg-white/15 px-2 py-1 font-medium">⬆ Hay una versión nueva ({{ $sync['actualizacion'] }}). Cierra El Ofertón y ábrelo otra vez para instalarla.</div>@endif
                 @if ($sync['pendiente'])<div class="mt-0.5 font-medium">● Hay cambios por enviar{{ $sync['ok'] ? '' : ': se mandan solos al volver la conexión' }}</div>@endif
                 @if ($sync['hora'])<div class="mt-0.5 opacity-75">Última vez: {{ $sync['hora']->diffForHumans() }}</div>@endif
                 @if ($u->tieneNivel(\App\Models\Rol::DUENO))

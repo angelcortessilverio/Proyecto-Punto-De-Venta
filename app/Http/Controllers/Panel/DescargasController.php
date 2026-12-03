@@ -25,9 +25,7 @@ class DescargasController extends Controller
     /** Nombre del instalador más reciente, o null si no hay. */
     private function actual(): ?string
     {
-        $archivos = collect($this->disco()->files())->filter(fn ($f) => preg_match(self::PATRON, $f))->values();
-
-        return $archivos->sortByDesc(fn ($f) => $this->disco()->lastModified($f))->first();
+        return app(\App\Services\InstaladorEscritorio::class)->nombre();
     }
 
     public function index()

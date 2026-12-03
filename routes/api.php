@@ -11,3 +11,5 @@ Route::post('/sync/bajar-hijos', [SyncController::class, 'bajarHijos'])->middlew
 Route::get('/sync/archivos', [SyncController::class, 'archivos'])->middleware('throttle:60,1');
 Route::post('/sync/archivo', [SyncController::class, 'subirArchivo'])->middleware('throttle:240,1');
 Route::get('/sync/archivo', [SyncController::class, 'bajarArchivo'])->middleware('throttle:240,1');
+Route::get('/sync/version', [SyncController::class, 'version'])->middleware('throttle:60,1');
+Route::get('/sync/instalador', [SyncController::class, 'instalador'])->middleware('throttle:20,1');

@@ -5,7 +5,7 @@ param([switch]$SinVentana, [switch]$SinActualizar)
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path -Parent $PSScriptRoot
 $datos = if ($env:ELOFERTON_DATOS) { $env:ELOFERTON_DATOS } else { Join-Path $env:APPDATA 'ElOferton' }
-$repo = 'angelcortessilverio/Punto-De-Venta'
+$repo = 'angelcortessilverio/Proyecto-Punto-De-Venta'
 $puerto = 8765
 foreach ($d in 'storage\framework\cache\data', 'storage\framework\sessions', 'storage\framework\views', 'storage\logs', 'cache', 'uploads', 'respaldos', 'logs') {
     New-Item -ItemType Directory -Force (Join-Path $datos $d) | Out-Null
@@ -85,13 +85,26 @@ if (Test-Path $flag) {
 # --- Actualización (solo con internet; se aplica ANTES de abrir el sistema, así nunca interrumpe una venta) ---
 function Actualizar-Programa {
     $actual = [version](Get-Content (Join-Path $raiz 'VERSION')).Trim()
-    try {
-        $rel = Invoke-RestMethod $(if ($env:ELOFERTON_API) { $env:ELOFERTON_API } else { "https://api.github.com/repos/$repo/releases/latest" }) -TimeoutSec 4 -Headers @{ 'User-Agent' = 'ElOferton-Escritorio' }
-        $nueva = [version]($rel.tag_name -replace '^v', '')
-    } catch { return }
+    # 1) Primero la propia web del negocio (privada: usa la misma clave de sincronización). 2) Respaldo: GitHub Releases.
+    $fuente = $null
+    $webUrl = if ($cfg.sync_url) { ([string]$cfg.sync_url).TrimEnd('/') } else { $null }
+    if ($webUrl -and $cfg.sync_token) {
+        try {
+            $cab = @{ Authorization = "Bearer $($cfg.sync_token)" }
+            $v = Invoke-RestMethod "$webUrl/api/sync/version" -Headers $cab -TimeoutSec 5
+            if ($v.version) { $fuente = @{ nueva = [version]$v.version; url = "$webUrl/api/sync/instalador"; cabeceras = $cab; sha256 = [string]$v.sha256 } }
+        } catch { }
+    }
+    if (-not $fuente) {
+        try {
+            $rel = Invoke-RestMethod $(if ($env:ELOFERTON_API) { $env:ELOFERTON_API } else { "https://api.github.com/repos/$repo/releases/latest" }) -TimeoutSec 4 -Headers @{ 'User-Agent' = 'ElOferton-Escritorio' }
+            $asset = $rel.assets | Where-Object { $_.name -like 'El-Oferton-programa-*.zip' -or $_.name -like 'El-Oferton-completo-*.zip' } | Select-Object -First 1
+            if ($asset) { $fuente = @{ nueva = [version]($rel.tag_name -replace '^v', ''); url = $asset.browser_download_url; cabeceras = @{}; sha256 = $(if ($asset.digest -like 'sha256:*') { $asset.digest.Substring(7) } else { '' }) } }
+        } catch { }
+    }
+    if (-not $fuente) { return }
+    $nueva = $fuente.nueva
     if ($nueva -le $actual) { return }
-    $asset = $rel.assets | Where-Object { $_.name -like 'El-Oferton-programa-*.zip' } | Select-Object -First 1
-    if (-not $asset) { return }
     Add-Type -AssemblyName System.Windows.Forms
     $r = if ($env:ELOFERTON_AUTO) { 'Yes' } else { [System.Windows.Forms.MessageBox]::Show("Hay una versión nueva del sistema ($nueva). Tu versión es la $actual.`n`nTus ventas y datos NO se borran; se hace un respaldo antes.`n¿Instalar ahora?", 'El Ofertón - Actualización', 'YesNo', 'Question') }
     if ($r -ne 'Yes') { return }
@@ -100,9 +113,9 @@ function Actualizar-Programa {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory $tmp | Out-Null
     $zip = Join-Path $tmp 'programa.zip'
-    Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing
-    if ($asset.digest -and $asset.digest -like 'sha256:*') {
-        if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $asset.digest.Substring(7)) { Escribir-Log 'Actualización: descarga corrupta, se cancela.'; return }
+    Invoke-WebRequest $fuente.url -OutFile $zip -UseBasicParsing -Headers $fuente.cabeceras
+    if ($fuente.sha256) {
+        if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $fuente.sha256) { Escribir-Log 'Actualización: descarga corrupta, se cancela.'; return }
     }
     Expand-Archive $zip -DestinationPath (Join-Path $tmp 'nuevo') -Force
     $nuevo = Join-Path $tmp 'nuevo'

@@ -17,10 +17,15 @@ class SincronizacionController extends Controller
         }
         $json = json_decode((string) DB::table('sync_estado')->where('clave', 'sync_ultimo')->value('valor'), true);
         if (! $json) {
-            return ['ok' => false, 'mensaje' => 'Aún no ha sincronizado.', 'hora' => null, 'pendiente' => \App\Services\VigilanteSincronizacion::hayPendientes()];
+            return ['ok' => false, 'mensaje' => 'Aún no ha sincronizado.', 'hora' => null, 'pendiente' => \App\Services\VigilanteSincronizacion::hayPendientes(), 'actualizacion' => self::actualizacion()];
         }
 
-        return ['ok' => (bool) $json['ok'], 'mensaje' => (string) $json['mensaje'], 'hora' => \Carbon\Carbon::parse($json['hora']), 'pendiente' => \App\Services\VigilanteSincronizacion::hayPendientes()];
+        return ['ok' => (bool) $json['ok'], 'mensaje' => (string) $json['mensaje'], 'hora' => \Carbon\Carbon::parse($json['hora']), 'pendiente' => \App\Services\VigilanteSincronizacion::hayPendientes(), 'actualizacion' => self::actualizacion()];
+    }
+
+    private static function actualizacion(): ?string
+    {
+        return DB::table('sync_estado')->where('clave', 'actualizacion_disponible')->value('valor');
     }
 
     public function ahora()

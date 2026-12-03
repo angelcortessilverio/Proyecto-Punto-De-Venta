@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\InstaladorEscritorio;
 use App\Services\Sincronizacion;
 use App\Services\SincronizacionArchivos;
 use Illuminate\Http\JsonResponse;
@@ -24,9 +25,36 @@ class SyncController extends Controller
         return null;
     }
 
-    public function estado(Request $request): JsonResponse
+    public function estado(Request $request, InstaladorEscritorio $instalador): JsonResponse
     {
-        return $this->autorizar($request) ?? response()->json(['ok' => true, 'version' => trim((string) @file_get_contents(base_path('VERSION')))]);
+        // «instalador» = la versión que el administrador dejó para descargar; la PC avisa si es más nueva que la suya.
+        return $this->autorizar($request) ?? response()->json([
+            'ok' => true,
+            'version' => trim((string) @file_get_contents(base_path('VERSION'))),
+            'instalador' => $instalador->version(),
+        ]);
+    }
+
+    /** Versión del instalador publicado en el panel (la app de escritorio la consulta al abrir para actualizarse). */
+    public function version(Request $request, InstaladorEscritorio $instalador): JsonResponse
+    {
+        if ($no = $this->autorizar($request)) {
+            return $no;
+        }
+        $nombre = $instalador->nombre();
+
+        return response()->json($nombre ? ['version' => $instalador->version($nombre), 'nombre' => $nombre, 'sha256' => $instalador->sha256($nombre)] : ['version' => null]);
+    }
+
+    public function instalador(Request $request, InstaladorEscritorio $instalador)
+    {
+        if ($no = $this->autorizar($request)) {
+            return $no;
+        }
+        $ruta = $instalador->ruta();
+        abort_unless($ruta, 404);
+
+        return response()->download($ruta, basename($ruta), ['Cache-Control' => 'private, no-store']);
     }
 
     /** La PC pide lo que cambió en la web (pedidos, clientes, chat) desde su último cursor. */

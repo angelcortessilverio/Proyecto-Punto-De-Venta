@@ -47,3 +47,14 @@ La app de escritorio arranca `php artisan sync:vigilar` junto con el sistema (so
 - **Corte de caja:** mientras hay una solicitud de corte pendiente de autorización no sincroniza; al resolverse, sincroniza de inmediato (así el corte cerrado sube completo).
 - Un candado impide que dos sincronizaciones corran a la vez (vigilante, botón «Sincronizar ahora» y respaldo cada 10 min).
 - Registros: `%APPDATA%\ElOferton\logs\vigilante.log` y `vigilante-error.log`.
+
+## Actualizar la app de escritorio desde la propia web
+1. Sube el cambio de código (`git push`; Railway actualiza la web sola).
+2. Cambia el número en `VERSION` (por ejemplo 1.2.0) y corre `escritorio\Construir-paquete.bat`.
+3. En la web: **Panel → App de escritorio → Subir una versión nueva** (`El-Oferton-completo-v1.2.0.zip`).
+4. Cada PC de escritorio lo detecta en la siguiente sincronización: el recuadro del menú dice «Hay una versión nueva (1.2.0)».
+   Al **cerrar y volver a abrir** la app, pregunta «¿Instalar ahora?». Si aceptas: respalda la base, guarda el programa anterior,
+   reemplaza el programa (no toca `%APPDATA%\ElOferton` ni `escritorio\php`), corre las migraciones y, si algo falla, regresa a la versión anterior.
+- La descarga usa la clave de sincronización (`/api/sync/version` y `/api/sync/instalador`); sin la clave no se puede bajar el programa.
+- Respaldo: si la PC no tiene `sync_url`, el actualizador consulta los Releases de GitHub (`Proyecto-Punto-De-Venta`).
+- Si el número de `VERSION` no sube, las PC no se enteran de que hay algo nuevo.

@@ -46,6 +46,15 @@ Artisan::command('sync:ronda {--desde-cero : Vuelve a enviar y pedir todo}', fun
         return 3;
     }
 
+    // ¿La web tiene una versión más nueva del programa? Se avisa en el panel; se instala al volver a abrir la app.
+    $versionWeb = $ping->json('instalador');
+    $versionLocal = trim((string) @file_get_contents(base_path('VERSION')));
+    if ($versionWeb && $versionLocal && version_compare($versionWeb, $versionLocal, '>')) {
+        $guardar('actualizacion_disponible', $versionWeb);
+    } else {
+        DB::table('sync_estado')->where('clave', 'actualizacion_disponible')->delete();
+    }
+
     $comprobar = function ($resp, string $tabla) {
         if (! in_array($resp->status(), [200, 207], true)) {
             throw new RuntimeException("$tabla: la web respondió ".$resp->status().' '.substr($resp->body(), 0, 300));
