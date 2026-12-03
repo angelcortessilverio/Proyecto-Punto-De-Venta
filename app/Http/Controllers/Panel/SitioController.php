@@ -15,7 +15,7 @@ class SitioController extends Controller
     const TEXTOS = ['nombre_tienda' => 'Nombre del negocio (tienda, panel y tickets)', 'telefono' => 'Teléfono', 'direccion' => 'Dirección', 'horario' => 'Horario'];
     const COLORES = ['color_primario' => 'Color principal', 'color_secundario' => 'Color de acento'];
     /** Ancho del papel de la impresora de tickets (mm). */
-    const ANCHOS_TICKET = ['80' => '80 mm (la más común)', '58' => '58 mm (angosta)'];
+    const ANCHOS_TICKET = ['58' => '58 mm (angosta, la de la impresora POS-58)', '80' => '80 mm (ancha)'];
 
     public function edit()
     {
@@ -40,7 +40,7 @@ class SitioController extends Controller
         }
         $reglas['ancho_ticket'] = ['nullable', \Illuminate\Validation\Rule::in(array_keys(self::ANCHOS_TICKET))];
         $datos = $request->validate($reglas);
-        $this->guardar('ancho_ticket', $datos['ancho_ticket'] ?? '80', 'texto');
+        $this->guardar('ancho_ticket', $datos['ancho_ticket'] ?? '58', 'texto');
 
         foreach (self::TEXTOS + self::COLORES as $k => $_) {
             $this->guardar($k, $datos[$k] ?? null, isset(self::COLORES[$k]) ? 'color' : 'texto');

@@ -73,7 +73,7 @@ class VentaMostradorTest extends TestCase
         $this->postJson('/panel/ventas', ['renglones' => [['articulo_id' => $this->chicle->id, 'cantidad' => 10]], 'metodo_pago' => 'tarjeta'])->assertOk();
 
         $this->get('/panel/ventas')->assertOk()->assertSee('SPB-V000001')->assertSee('$45.00');
-        $this->get('/panel/ventas/'.Venta::first()->id.'/ticket')->assertOk()->assertSee('Chicle')->assertSee('@page', false);
+        $this->get('/panel/ventas/'.Venta::first()->id.'/ticket')->assertOk()->assertSee('Chicle')->assertSee('@page { size: 58mm auto', false);   // sin ajuste elegido: papel de 58 mm
         $this->get('/panel/ventas/'.Venta::first()->id.'/ticket')->assertSee('onload="window.print()"', false);                       // Imprimir
         $this->get('/panel/ventas/'.Venta::first()->id.'/ticket?ver=1')->assertOk()->assertSee('Chicle')->assertSee('Vista previa del ticket')->assertDontSee('onload="window.print()"', false);   // Ver
         $this->get('/panel/ticket-prueba')->assertOk()->assertSee('TICKET DE PRUEBA');

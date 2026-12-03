@@ -1,5 +1,5 @@
 @php
-    $ancho = (int) (\App\Models\ConfiguracionSitio::valor('ancho_ticket') ?: 80);
+    $ancho = (int) (\App\Models\ConfiguracionSitio::valor('ancho_ticket') ?: 58);
     // La cabeza de impresión no cubre todo el papel: en 58 mm imprime unos 48 mm y en 80 mm unos 72 mm.
     // Se usa un poco menos para que nada salga cortado, alineado a la izquierda del área imprimible.
     $imprimible = $ancho <= 58 ? 41 : 70;

@@ -6,7 +6,7 @@
     @include('panel._ticket_estilos')
 </head>
 <body>
-    @php $config = fn ($k, $d = null) => \App\Models\ConfiguracionSitio::valor($k, $d); $mm = (int) ($config('ancho_ticket') ?: 80); @endphp
+    @php $config = fn ($k, $d = null) => \App\Models\ConfiguracionSitio::valor($k, $d); $mm = (int) ($config('ancho_ticket') ?: 58); @endphp
     <div class="barra">
         Esta es una <b>página de prueba</b>. Elige tu impresora de tickets en la ventana de impresión,
         con escala <b>100%</b> y márgenes <b>Ninguno</b>.

@@ -18,7 +18,7 @@
         <label class="block text-sm">Ancho del papel de la impresora de tickets
             <select name="ancho_ticket">
                 @foreach ($anchosTicket as $mm => $texto)
-                    <option value="{{ $mm }}" @selected(old('ancho_ticket', $config['ancho_ticket'] ?? '80') == $mm)>{{ $texto }}</option>
+                    <option value="{{ $mm }}" @selected(old('ancho_ticket', $config['ancho_ticket'] ?? '58') == $mm)>{{ $texto }}</option>
                 @endforeach
             </select>
             <span class="text-xs text-stone-500">Mídelo en el rollo de papel. Para probar: <a href="{{ route('panel.ticket.prueba') }}" target="_blank" class="text-pink-700 underline">imprimir ticket de prueba</a></span>
