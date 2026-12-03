@@ -4,7 +4,7 @@ El sistema necesita **3 piezas** en Railway, todas del mismo repositorio:
 
 | Servicio | Qué es | Comando de inicio |
 |---|---|---|
-| **web** | La tienda y el panel (Laravel) | `php artisan migrate --force && php artisan config:cache && cd public && php -d upload_max_filesize=8M -d post_max_size=12M -S 0.0.0.0:$PORT ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php` (ya viene en `railway.json`) |
+| **web** | La tienda y el panel (Laravel) | `php artisan config:clear && php artisan migrate --force && cd public && php -d upload_max_filesize=8M -d post_max_size=12M -S 0.0.0.0:$PORT ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php` (ya viene en `railway.json`) |
 | **reverb** (opcional al inicio) | Servidor de sockets (avisos en tiempo real). Sin él todo funciona con actualización cada 10 s: pon `BROADCAST_CONNECTION=null` | `php artisan reverb:start --host=0.0.0.0 --port=$PORT` |
 | **MySQL** | Base de datos | Plugin de MySQL de Railway |
 
