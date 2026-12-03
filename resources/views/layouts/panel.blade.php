@@ -31,6 +31,7 @@
         ['panel.promociones', 'Promociones', 3, 'panel.promociones*'],
         ['panel.temporadas', 'Temporadas', 3, 'panel.temporadas*'],
         ['panel.usuarios.index', 'Usuarios', 3, 'panel.usuarios.*'],
+        ['panel.descargas', 'App de escritorio', 3, 'panel.descargas*'],
         ['panel.sitio', 'Personalizar tienda', 4, 'panel.sitio*'],
         ['panel.bitacora', 'Bitácora', 4, 'panel.bitacora'],
     ];

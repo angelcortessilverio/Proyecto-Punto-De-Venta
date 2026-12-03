@@ -17,6 +17,7 @@ use App\Http\Controllers\Panel\PromocionController;
 use App\Http\Controllers\Panel\TemporadaController;
 use App\Http\Controllers\Tienda\EspecialController as TiendaEspecialController;
 use App\Http\Controllers\Panel\ReporteController;
+use App\Http\Controllers\Panel\DescargasController;
 use App\Http\Controllers\Panel\SitioController;
 use App\Http\Controllers\Panel\UsuarioController;
 use App\Http\Controllers\Panel\PedidoController as PanelPedidoController;
@@ -177,6 +178,8 @@ Route::prefix('panel')->name('panel.')->group(function () {
             Route::put('modelos-especiales/{modelo}', [TemporadaController::class, 'modeloUpdate'])->name('modelos.update');
             Route::get('promociones', [PromocionController::class, 'index'])->name('promociones');
             Route::post('promociones', [PromocionController::class, 'store'])->name('promociones.store');
+            Route::get('descargas', [DescargasController::class, 'index'])->name('descargas');
+            Route::get('descargas/escritorio', [DescargasController::class, 'descargar'])->name('descargas.escritorio');
             Route::put('promociones/{promocion}', [PromocionController::class, 'update'])->name('promociones.update');
             Route::post('promociones/{promocion}/terminar',[PromocionController::class, 'terminar'])->name('promociones.terminar');
         });
@@ -189,6 +192,7 @@ Route::prefix('panel')->name('panel.')->group(function () {
             Route::put('sitio/banners/{banner}', [SitioController::class, 'bannerUpdate'])->name('banners.update');
             Route::delete('sitio/banners/{banner}', [SitioController::class, 'bannerDestroy'])->name('banners.destroy');
             Route::get('bitacora', [SitioController::class, 'bitacora'])->name('bitacora');
+            Route::post('descargas/escritorio', [DescargasController::class, 'subir'])->name('descargas.subir');
         });
     });
 });

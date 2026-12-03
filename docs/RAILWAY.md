@@ -4,7 +4,7 @@ El sistema necesita **3 piezas** en Railway, todas del mismo repositorio:
 
 | Servicio | Qué es | Comando de inicio |
 |---|---|---|
-| **web** | La tienda y el panel (Laravel) | `php artisan config:clear && php artisan migrate --force && cd public && php -d upload_max_filesize=8M -d post_max_size=12M -S 0.0.0.0:$PORT ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php` (ya viene en `railway.json`) |
+| **web** | La tienda y el panel (Laravel) | `php artisan config:clear && php artisan migrate --force && cd public && php -d upload_max_filesize=310M -d post_max_size=320M -d memory_limit=512M -S 0.0.0.0:$PORT ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php` (ya viene en `railway.json`) |
 | **reverb** (opcional al inicio) | Servidor de sockets (avisos en tiempo real). Sin él todo funciona con actualización cada 10 s: pon `BROADCAST_CONNECTION=null` | `php artisan reverb:start --host=0.0.0.0 --port=$PORT` |
 | **MySQL** | Base de datos | Plugin de MySQL de Railway |
 
@@ -79,3 +79,8 @@ En la PC, `%APPDATA%\ElOferton\config.json`:
 "sync_token": "la misma clave"
 ```
 Primera sincronización: abre el sistema de escritorio (o `php artisan sync:web --desde-cero`).
+
+## Descarga del instalador de escritorio (Panel → App de escritorio)
+- El administrador sube ahí `El-Oferton-completo-vX.Y.Z.zip` (lo genera `escritorio\Construir-paquete.bat`); el dueño y el administrador lo descargan con sesión iniciada.
+- El archivo se guarda en el disco privado `instaladores` (`storage/app/instaladores`). En Railway **monta un segundo Volume en `/app/storage/app/instaladores`** para que no se pierda en cada despliegue (o define `INSTALADORES_PATH`).
+- El comando de inicio ya permite subidas de hasta 300 MB.

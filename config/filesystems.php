@@ -48,6 +48,14 @@ return [
             'report' => false,
         ],
 
+        // Instalador de escritorio: disco PRIVADO (nunca servido directo; se baja desde el panel con sesión).
+        'instaladores' => [
+            'driver' => 'local',
+            'root' => env('INSTALADORES_PATH', storage_path('app/instaladores')),
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
