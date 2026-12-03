@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\Storage;
 /** El instalador de escritorio que el administrador subió al panel (disco privado «instaladores»). */
 class InstaladorEscritorio
 {
-    public const PATRON = '/^El-Oferton-completo-v(\d+\.\d+\.\d+)\.zip$/';
+    /** El-Oferton-escritorio-vX.Y.Z.zip (app en línea, ligera) o El-Oferton-completo-vX.Y.Z.zip (modo local, con PHP). */
+    public const PATRON = '/^El-Oferton-(?:escritorio|completo)-v(\d+\.\d+\.\d+)\.zip$/';
 
     private function disco()
     {

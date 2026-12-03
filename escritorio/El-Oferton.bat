@@ -1,3 +1,3 @@
 @echo off
-REM Doble clic para abrir el punto de venta de escritorio (funciona sin internet).
-powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0iniciar-escritorio.ps1" %*
+REM Doble clic para abrir El Oferton (el sistema en linea, en su propia ventana; imprime tickets directo).
+powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0abrir-web.ps1" %*

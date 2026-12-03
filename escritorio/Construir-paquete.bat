@@ -1,4 +1,4 @@
 @echo off
-REM Arma los paquetes de instalacion en la carpeta dist\ (doble clic).
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0construir.ps1"
+REM Arma el instalador de la app de escritorio (en linea) en la carpeta dist\  (doble clic).
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0construir-web.ps1"
 pause

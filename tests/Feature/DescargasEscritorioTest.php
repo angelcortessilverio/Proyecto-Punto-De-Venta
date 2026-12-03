@@ -68,6 +68,11 @@ class DescargasEscritorioTest extends TestCase
         // Una versión nueva reemplaza a la anterior.
         $this->post('/panel/descargas/escritorio', ['instalador' => $this->zip('El-Oferton-completo-v1.1.0.zip')])->assertSessionHas('ok');
         $this->assertSame(['El-Oferton-completo-v1.1.0.zip'], Storage::disk('instaladores')->files());
+
+        // La app de escritorio en línea (ligera) usa otro nombre y también se acepta; reemplaza a la anterior.
+        $this->post('/panel/descargas/escritorio', ['instalador' => $this->zip('El-Oferton-escritorio-v2.0.0.zip')])->assertSessionHas('ok');
+        $this->assertSame(['El-Oferton-escritorio-v2.0.0.zip'], Storage::disk('instaladores')->files());
+        $this->get('/panel/descargas')->assertSee('Versión 2.0.0');
     }
 
     public function test_acepta_zips_con_rutas_de_windows_con_diagonal_invertida(): void

@@ -15,7 +15,7 @@ use ZipArchive;
  */
 class DescargasController extends Controller
 {
-    private const PATRON = '/^El-Oferton-completo-v\d+\.\d+\.\d+\.zip$/';
+    private const PATRON = \App\Services\InstaladorEscritorio::PATRON;
 
     private function disco()
     {
@@ -35,7 +35,7 @@ class DescargasController extends Controller
         return view('panel.descargas.index', [
             'instalador' => $nombre ? [
                 'nombre' => $nombre,
-                'version' => preg_match('/v(\d+\.\d+\.\d+)\.zip$/', $nombre, $m) ? $m[1] : '',
+                'version' => app(\App\Services\InstaladorEscritorio::class)->version($nombre) ?? '',
                 'mb' => round($this->disco()->size($nombre) / 1048576, 1),
                 'fecha' => \Carbon\Carbon::createFromTimestamp($this->disco()->lastModified($nombre)),
             ] : null,
@@ -77,7 +77,7 @@ class DescargasController extends Controller
         $archivo = $request->file('instalador');
         $nombre = $archivo->getClientOriginalName();
         if (! preg_match(self::PATRON, $nombre)) {
-            return back()->with('error', 'El archivo debe llamarse como El-Oferton-completo-v1.0.0.zip (el que genera Construir-paquete.bat).');
+            return back()->with('error', 'El archivo debe llamarse como El-Oferton-escritorio-v2.0.0.zip (el que genera Construir-paquete.bat).');
         }
 
         // Debe ser un zip de verdad y traer el lanzador, para no publicar un archivo equivocado.
