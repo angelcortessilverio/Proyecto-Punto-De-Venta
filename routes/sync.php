@@ -1,7 +1,9 @@
 <?php
 
 use App\Services\Sincronizacion;
+use App\Services\VigilanteSincronizacion;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schedule;
@@ -12,13 +14,13 @@ use Illuminate\Support\Facades\Schedule;
  *  2) BAJA lo nuevo de la web (clientes, pedidos en línea, pedidos especiales, mensajes del chat).
  * No hace nada si no está configurado o no hay internet.
  */
-Artisan::command('sync:web {--desde-cero : Vuelve a enviar y pedir todo}', function (Sincronizacion $sync) {
+Artisan::command('sync:ronda {--desde-cero : Vuelve a enviar y pedir todo}', function (Sincronizacion $sync) {
     $url = rtrim((string) config('sync.url'), '/');
     $token = (string) config('sync.token');
     if ($url === '' || $token === '') {
         return $this->comment('Sincronización sin configurar (SYNC_URL y SYNC_TOKEN).');
     }
-    $http = fn () => Http::withToken($token)->acceptJson()->timeout(30);
+    $http = fn () => Http::withToken($token)->acceptJson()->connectTimeout(5)->timeout(30);
     $leer = fn (string $k) => DB::table('sync_estado')->where('clave', $k)->value('valor');
     $guardar = fn (string $k, string $v) => DB::table('sync_estado')
         ->upsert([['clave' => $k, 'valor' => $v, 'actualizado_en' => now()]], ['clave'], ['valor', 'actualizado_en']);
@@ -31,7 +33,9 @@ Artisan::command('sync:web {--desde-cero : Vuelve a enviar y pedir todo}', funct
     } catch (Throwable $e) {
         $registrar(false, 'Sin conexión con la web (se reintenta solo).');
 
-        return $this->comment('Sin conexión con la web; se reintenta luego.');
+        $this->comment('Sin conexión con la web; se reintenta luego.');
+
+        return 2;
     }
     if (! $ping->successful()) {
         $registrar(false, $ping->status() === 401
@@ -39,7 +43,7 @@ Artisan::command('sync:web {--desde-cero : Vuelve a enviar y pedir todo}', funct
             : 'La web respondió '.$ping->status().' '.$ping->json('error', ''));
         $this->error('La web respondió '.$ping->status().': '.$ping->json('error', ''));
 
-        return 1;
+        return 3;
     }
 
     $comprobar = function ($resp, string $tabla) {
@@ -156,11 +160,51 @@ Artisan::command('sync:web {--desde-cero : Vuelve a enviar y pedir todo}', funct
     $guardar('ultima_sync', now()->toDateTimeString());
     $registrar(true, "Sincronizado: $subidos enviados, $bajados recibidos.");
     $this->info("Sincronizado: $subidos enviados, $bajados recibidos.");
+})->purpose('Una ronda de sincronización (uso interno: usa sync:web)');
+
+/*
+ * sync:web = una ronda protegida con candado (nunca dos a la vez, aunque el vigilante, el programador y el botón
+ * del panel coincidan). Códigos de salida: 0 bien · 2 sin internet · 3 la web rechaza (clave mala) · 1 error.
+ */
+Artisan::command('sync:web {--desde-cero : Vuelve a enviar y pedir todo}', function () {
+    $candado = Cache::lock('sync-web', 900);
+    if (! $candado->get()) {
+        return $this->comment('Ya hay una sincronización en curso.');
+    }
+    $antes = VigilanteSincronizacion::$sincronizando;
+    VigilanteSincronizacion::$sincronizando = true;     // lo que la propia sincronización guarda no cuenta como "cambio pendiente"
+    try {
+        return $this->call('sync:ronda', ['--desde-cero' => $this->option('desde-cero')]);
+    } finally {
+        VigilanteSincronizacion::$sincronizando = $antes;
+        $candado->release();
+    }
 })->purpose('Sincroniza la PC con la web (sube ventas/inventario/catálogo y baja pedidos en línea, clientes y chat)');
+
+/*
+ * Vigilante (lo arranca la app de escritorio): sincroniza en cuanto hay cambios, revisa la web cada pocos minutos
+ * y se pausa solo cuando no hay internet. Ver App\Services\VigilanteSincronizacion.
+ */
+Artisan::command('sync:vigilar {--una-vez : Un solo paso (para pruebas)}', function (VigilanteSincronizacion $vigilante) {
+    DB::connection()->disableQueryLog();
+    do {
+        try {
+            $vigilante->tick();
+        } catch (Throwable $e) {
+            report($e);
+            sleep(10);
+        }
+        if ($this->option('una-vez')) {
+            break;
+        }
+        sleep(3);
+        gc_collect_cycles();
+    } while (true);
+})->purpose('Sincroniza automáticamente al haber cambios y se pausa sin internet');
 
 // Compatibilidad con la etapa anterior.
 Artisan::command('sync:subir {--desde-cero}', fn () => $this->call('sync:web', ['--desde-cero' => $this->option('desde-cero')]))
     ->purpose('Alias de sync:web');
 
-Schedule::command('sync:web')->cron('*/'.max(1, min(30, (int) config('sync.cada_minutos', 2))).' * * * *')->withoutOverlapping()
+Schedule::command('sync:web')->everyTenMinutes()->withoutOverlapping()
     ->when(fn () => config('sync.url') && config('sync.token'));

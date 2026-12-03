@@ -38,3 +38,12 @@ La web (Railway) se actualiza con el mismo push.
 - Un pedido que ya no alcanza con el stock real de la PC se marca "sin existencias" (no se cancela solo).
 - Las FOTOS (productos, banners, logo, referencias de pedidos especiales) se copian en ambos sentidos (máx. 40 por ronda): lo que falta de un lado se copia del otro; nada se pisa ni se borra. Los banners y los textos del sitio los manda la PC.
 - Limitación: borrar algo (producto, banner, foto) en un lado todavía no lo borra en el otro; usa "desactivar".
+
+## Sincronización automática (vigilante)
+La app de escritorio arranca `php artisan sync:vigilar` junto con el sistema (solo si hay `sync_url` y `sync_token`):
+- **Al haber cambios** (ventas, inventario, productos, caja, pedidos, chat…) espera 3 segundos sin más cambios y sincroniza.
+- **Sin cambios**, revisa la web cada `SYNC_CADA_MINUTOS` minutos (2 por defecto) para bajar pedidos en línea y mensajes.
+- **Sin internet o con la web caída:** se pausa y reintenta a los 10 s, 20 s, 40 s… hasta cada 5 min (con error de clave: 30 s… hasta 10 min). Los cambios no se pierden: quedan «por enviar» y se mandan solos al volver la conexión. El recuadro del menú lo indica.
+- **Corte de caja:** mientras hay una solicitud de corte pendiente de autorización no sincroniza; al resolverse, sincroniza de inmediato (así el corte cerrado sube completo).
+- Un candado impide que dos sincronizaciones corran a la vez (vigilante, botón «Sincronizar ahora» y respaldo cada 10 min).
+- Registros: `%APPDATA%\ElOferton\logs\vigilante.log` y `vigilante-error.log`.

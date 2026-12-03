@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 /** Estado de la sincronización con la web y botón «Sincronizar ahora» (solo en la PC de escritorio). */
 class SincronizacionController extends Controller
 {
-    /** @return array{ok:bool,mensaje:string,hora:\Carbon\Carbon}|null */
+    /** @return array{ok:bool,mensaje:string,hora:?\Carbon\Carbon,pendiente:bool}|null */
     public static function estado(): ?array
     {
         if (! config('sync.url') || ! config('sync.token')) {
@@ -17,10 +17,10 @@ class SincronizacionController extends Controller
         }
         $json = json_decode((string) DB::table('sync_estado')->where('clave', 'sync_ultimo')->value('valor'), true);
         if (! $json) {
-            return ['ok' => false, 'mensaje' => 'Aún no ha sincronizado.', 'hora' => null];
+            return ['ok' => false, 'mensaje' => 'Aún no ha sincronizado.', 'hora' => null, 'pendiente' => \App\Services\VigilanteSincronizacion::hayPendientes()];
         }
 
-        return ['ok' => (bool) $json['ok'], 'mensaje' => (string) $json['mensaje'], 'hora' => \Carbon\Carbon::parse($json['hora'])];
+        return ['ok' => (bool) $json['ok'], 'mensaje' => (string) $json['mensaje'], 'hora' => \Carbon\Carbon::parse($json['hora']), 'pendiente' => \App\Services\VigilanteSincronizacion::hayPendientes()];
     }
 
     public function ahora()

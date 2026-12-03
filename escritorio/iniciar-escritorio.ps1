@@ -150,7 +150,15 @@ if ($primeraVez) { Php artisan db:seed --force *>> $log }
 
 # --- Servidor local (solo accesible desde esta PC) y ventana propia ---
 $server = Start-Process -FilePath $phpExe -WindowStyle Hidden -PassThru -ArgumentList ($phpArgs + @('-S', "127.0.0.1:$puerto", '-t', 'public', 'escritorio\router.php')) -RedirectStandardError (Join-Path $datos 'logs\servidor.log')
-$tareas = Start-Process -FilePath $phpExe -WindowStyle Hidden -PassThru -ArgumentList ($phpArgs + @('artisan', 'schedule:work')) -RedirectStandardOutput (Join-Path $datos 'logs	areas.log') -RedirectStandardError (Join-Path $datos 'logs	areas-error.log')
+# Tareas programadas (vence pedidos atrasados, respaldo de sincronización) y vigilante de sincronización:
+# sincroniza en cuanto hay cambios, revisa la web cada pocos minutos y se pausa solo si no hay internet.
+$logTareas = Join-Path $datos 'logs\tareas.log'; $logTareasErr = Join-Path $datos 'logs\tareas-error.log'
+$logVigia = Join-Path $datos 'logs\vigilante.log'; $logVigiaErr = Join-Path $datos 'logs\vigilante-error.log'
+$tareas = Start-Process -FilePath $phpExe -WindowStyle Hidden -PassThru -ArgumentList ($phpArgs + @('artisan', 'schedule:work')) -RedirectStandardOutput $logTareas -RedirectStandardError $logTareasErr
+$vigia = $null
+if ($env:SYNC_URL -and $env:SYNC_TOKEN) {
+    $vigia = Start-Process -FilePath $phpExe -WindowStyle Hidden -PassThru -ArgumentList ($phpArgs + @('artisan', 'sync:vigilar')) -RedirectStandardOutput $logVigia -RedirectStandardError $logVigiaErr
+}
 try {
     foreach ($i in 1..40) {
         try { Invoke-WebRequest "http://127.0.0.1:$puerto/panel/login" -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep -Milliseconds 300 }
@@ -164,5 +172,6 @@ try {
 } finally {
     if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force }
     if ($tareas -and -not $tareas.HasExited) { Stop-Process -Id $tareas.Id -Force }
+    if ($vigia -and -not $vigia.HasExited) { Stop-Process -Id $vigia.Id -Force }
     Pop-Location
 }

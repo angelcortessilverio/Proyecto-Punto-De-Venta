@@ -20,6 +20,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // PC de escritorio: cualquier cambio en lo que se sincroniza marca «cambios pendientes» (ver VigilanteSincronizacion).
+        \Illuminate\Support\Facades\DB::listen(fn ($q) => \App\Services\VigilanteSincronizacion::alConsultar($q->sql));
+
         // Avisos en tiempo real (sockets) cuando cambian pedidos, mensajes o la caja.
         $tr = \App\Support\TiempoReal::class;
         \App\Models\Pedido::saved(function ($p) use ($tr) {
