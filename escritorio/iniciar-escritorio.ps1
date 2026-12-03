@@ -20,6 +20,9 @@ $phpArgs = @('-d', 'opcache.enable=0', '-d', 'opcache.enable_cli=0')   # evita e
 if ($phpExe -like '*escritorio\php\php.exe') {
     $ext = Join-Path (Split-Path $phpExe) 'ext'
     $phpArgs = @('-n', '-d', 'opcache.enable=0', '-d', 'opcache.enable_cli=0', '-d', "extension_dir=$ext", '-d', 'memory_limit=512M', '-d', 'date.timezone=America/Mexico_City')
+    # Certificados para conexiones https (sin esto la sincronización con la web falla con "SSL certificate problem").
+    $ca = Join-Path $PSScriptRoot 'cacert.pem'
+    if (Test-Path $ca) { $phpArgs += @('-d', "curl.cainfo=$ca", '-d', "openssl.cafile=$ca") }
     foreach ($e in 'curl', 'fileinfo', 'gd', 'intl', 'mbstring', 'openssl', 'pdo_sqlite', 'sqlite3', 'sodium', 'zip', 'exif') { $phpArgs += @('-d', "extension=$e") }
 }
 function Php { & $phpExe @phpArgs @args }
