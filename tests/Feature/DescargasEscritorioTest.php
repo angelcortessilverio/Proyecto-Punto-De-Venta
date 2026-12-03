@@ -27,12 +27,12 @@ class DescargasEscritorioTest extends TestCase
         return Usuario::create(['rol_id' => $rol, 'nombre' => $u, 'usuario' => $u, 'password' => 'Secreto1234']);
     }
 
-    private function zip(string $nombre, bool $conLanzador = true): UploadedFile
+    private function zip(string $nombre, bool $conLanzador = true, string $entrada = 'escritorio/El-Oferton.bat'): UploadedFile
     {
         $ruta = tempnam(sys_get_temp_dir(), 'zip');
         $z = new ZipArchive;
         $z->open($ruta, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-        $z->addFromString($conLanzador ? 'escritorio/El-Oferton.bat' : 'otra-cosa.txt', 'contenido');
+        $z->addFromString($conLanzador ? $entrada : 'otra-cosa.txt', 'contenido');
         $z->close();
 
         return new UploadedFile($ruta, $nombre, 'application/zip', null, true);
@@ -68,6 +68,14 @@ class DescargasEscritorioTest extends TestCase
         // Una versión nueva reemplaza a la anterior.
         $this->post('/panel/descargas/escritorio', ['instalador' => $this->zip('El-Oferton-completo-v1.1.0.zip')])->assertSessionHas('ok');
         $this->assertSame(['El-Oferton-completo-v1.1.0.zip'], Storage::disk('instaladores')->files());
+    }
+
+    public function test_acepta_zips_con_rutas_de_windows_con_diagonal_invertida(): void
+    {
+        // Los paquetes viejos generados con PowerShell 5.1 guardan "escritorio\El-Oferton.bat".
+        $this->actingAs($this->usuario(Rol::ADMINISTRADOR, 'adm2'));
+        $this->post('/panel/descargas/escritorio', ['instalador' => $this->zip('El-Oferton-completo-v1.0.0.zip', true, 'escritorio\El-Oferton.bat')])->assertSessionHas('ok');
+        $this->assertSame(['El-Oferton-completo-v1.0.0.zip'], Storage::disk('instaladores')->files());
     }
 
     public function test_el_dueno_descarga_pero_no_sube(): void

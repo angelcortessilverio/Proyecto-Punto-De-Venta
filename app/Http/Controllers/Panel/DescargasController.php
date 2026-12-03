@@ -63,7 +63,8 @@ class DescargasController extends Controller
             return file_get_contents($ruta, false, null, 0, 4) === "PK\x03\x04";
         }
         $zip = new ZipArchive;
-        $ok = $zip->open($ruta) === true && $zip->locateName('escritorio/El-Oferton.bat') !== false;
+        $ok = $zip->open($ruta) === true
+            && ($zip->locateName('escritorio/El-Oferton.bat') !== false || $zip->locateName('escritorio\El-Oferton.bat') !== false);
         $zip->close();
 
         return $ok;

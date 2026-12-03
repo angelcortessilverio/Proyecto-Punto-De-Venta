@@ -26,9 +26,21 @@ if ($LASTEXITCODE -ne 0) { throw 'composer install falló' }
 & "$php\php.exe" (Join-Path $stage 'artisan') package:discover 2>$null | Out-Null
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+# Zip con rutas "carpeta/archivo" (con diagonal normal, como manda el estándar). CreateFromDirectory de Windows PowerShell 5.1
+# guarda "carpeta\archivo" y eso rompe a otros lectores de zip (incluida la revisión que hace la web al subir el instalador).
+function New-ZipEstandar($origen, $destino) {
+    Remove-Item $destino -Force -ErrorAction SilentlyContinue
+    $base = (Resolve-Path $origen).Path.TrimEnd('\')
+    $zip = [IO.Compression.ZipFile]::Open($destino, 'Create')
+    try {
+        Get-ChildItem $base -Recurse -File | ForEach-Object {
+            $rel = $_.FullName.Substring($base.Length + 1).Replace('\', '/')
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $rel, 'Optimal')
+        }
+    } finally { $zip.Dispose() }
+}
 $zipProg = Join-Path $dist "El-Oferton-programa-v$ver.zip"
-Remove-Item $zipProg -Force -ErrorAction SilentlyContinue
-[IO.Compression.ZipFile]::CreateFromDirectory($stage, $zipProg, 'Optimal', $false)
+New-ZipEstandar $stage $zipProg
 
 # Paquete completo: agrega PHP con solo lo necesario.
 $phpDest = Join-Path $stage 'escritorio\php'
@@ -38,8 +50,7 @@ Get-ChildItem $php -File | Where-Object { $_.Name -match '^(php\.exe|php8ts\.dll
 foreach ($dll in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll') { if (Test-Path "$env:SystemRoot\System32\$dll") { Copy-Item "$env:SystemRoot\System32\$dll" $phpDest -Force } }
 foreach ($e in 'curl', 'fileinfo', 'gd', 'intl', 'mbstring', 'openssl', 'pdo_sqlite', 'sqlite3', 'sodium', 'zip', 'exif') { Copy-Item "$php\ext\php_$e.dll" "$phpDest\ext" }
 $zipFull = Join-Path $dist "El-Oferton-completo-v$ver.zip"
-Remove-Item $zipFull -Force -ErrorAction SilentlyContinue
-[IO.Compression.ZipFile]::CreateFromDirectory($stage, $zipFull, 'Optimal', $false)
+New-ZipEstandar $stage $zipFull
 
 Write-Host "Listo:`n  $zipFull`n  $zipProg"
 Write-Host "Para publicar una actualización: cambia VERSION, vuelve a construir y sube el zip 'programa' a un Release con la etiqueta vX.Y.Z en GitHub."
