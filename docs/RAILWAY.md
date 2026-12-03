@@ -54,10 +54,13 @@ ADMIN_PASSWORD=     # solo para el primer `php artisan db:seed`
 
 El servicio **reverb** usa las mismas variables `REVERB_APP_*` (puedes referenciarlas con `${{web.REVERB_APP_KEY}}`).
 
-## Imágenes subidas (importante)
-Las fotos de productos, banners y pedidos especiales se guardan en `public/uploads`.
-En Railway el disco se borra en cada despliegue, así que **monta un Volume** en
-`/app/public/uploads` en el servicio web.
+## Volume (fotos e instalador): UNO solo, montado en /data
+Railway permite **un solo Volume por servicio**. Monta uno en **`/data`** y agrega estas variables:
+```
+UPLOADS_PATH=/data/uploads
+INSTALADORES_PATH=/data/instaladores
+```
+El comando de inicio (`railway.json`) crea las carpetas y enlaza `public/uploads` a `/data/uploads` para que las fotos se vean en la web y no se pierdan en cada despliegue.
 
 ## Primera vez
 ```
@@ -82,5 +85,5 @@ Primera sincronización: abre el sistema de escritorio (o `php artisan sync:web 
 
 ## Descarga del instalador de escritorio (Panel → App de escritorio)
 - El administrador sube ahí `El-Oferton-completo-vX.Y.Z.zip` (lo genera `escritorio\Construir-paquete.bat`); el dueño y el administrador lo descargan con sesión iniciada.
-- El archivo se guarda en el disco privado `instaladores` (`storage/app/instaladores`). En Railway **monta un segundo Volume en `/app/storage/app/instaladores`** para que no se pierda en cada despliegue (o define `INSTALADORES_PATH`).
+- El archivo se guarda en el disco privado `instaladores` (`INSTALADORES_PATH=/data/instaladores` dentro del Volume único).
 - El comando de inicio ya permite subidas de hasta 300 MB.

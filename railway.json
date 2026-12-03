@@ -1,7 +1,7 @@
 {
   "$schema": "https://railway.com/railway.schema.json",
   "deploy": {
-    "startCommand": "php artisan config:clear && php artisan migrate --force && cd public && php -d upload_max_filesize=310M -d post_max_size=320M -d memory_limit=512M -S 0.0.0.0:$PORT ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php",
+    "startCommand": "mkdir -p /data/uploads /data/instaladores && rm -rf public/uploads && ln -s /data/uploads public/uploads && php artisan config:clear && php artisan migrate --force && cd public && php -d upload_max_filesize=310M -d post_max_size=320M -d memory_limit=512M -S 0.0.0.0:$PORT ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php",
     "restartPolicyType": "ON_FAILURE"
   }
 }
