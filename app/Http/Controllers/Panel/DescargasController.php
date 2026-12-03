@@ -53,6 +53,22 @@ class DescargasController extends Controller
         return $this->disco()->download($nombre, $nombre, ['Cache-Control' => 'private, no-store']);
     }
 
+    /**
+     * Revisa que sea un zip con el lanzador. Si el servidor no tiene la extensión zip, se conforma con la firma
+     * del archivo (PK) para no fallar: el instalador igual solo lo puede subir el administrador.
+     */
+    private function pareceInstalador(string $ruta): bool
+    {
+        if (! class_exists(ZipArchive::class)) {
+            return file_get_contents($ruta, false, null, 0, 4) === "PK\x03\x04";
+        }
+        $zip = new ZipArchive;
+        $ok = $zip->open($ruta) === true && $zip->locateName('escritorio/El-Oferton.bat') !== false;
+        $zip->close();
+
+        return $ok;
+    }
+
     public function subir(Request $request)
     {
         $request->validate([
@@ -66,11 +82,9 @@ class DescargasController extends Controller
         }
 
         // Debe ser un zip de verdad y traer el lanzador, para no publicar un archivo equivocado.
-        $zip = new ZipArchive;
-        if ($zip->open($archivo->getRealPath()) !== true || $zip->locateName('escritorio/El-Oferton.bat') === false) {
+        if (! $this->pareceInstalador($archivo->getRealPath())) {
             return back()->with('error', 'El archivo no parece ser el instalador completo de El Ofertón (falta escritorio/El-Oferton.bat).');
         }
-        $zip->close();
 
         foreach ($this->disco()->files() as $viejo) {
             if (preg_match(self::PATRON, $viejo)) {
