@@ -3,13 +3,16 @@
 <head>
     <meta charset="utf-8">
     <title>Ticket {{ $venta->folio }}</title>
-    @include('panel._ticket_estilos', ['cerrar' => true])
+    @include('panel._ticket_estilos', ['cerrar' => ! request()->boolean('ver')])
     <style>
         .tot { font-size: 15px; font-weight: bold; }
         .cancelada { font-size: 18px; font-weight: bold; text-align: center; border: 2px solid #000; padding: 4px; }
     </style>
 </head>
-<body onload="window.print()">
+<body @unless (request()->boolean('ver')) onload="window.print()" @endunless>
+    @if (request()->boolean('ver'))
+        <div class="barra">Vista previa del ticket<br><button onclick="window.print()">🖨 Imprimir</button> <button onclick="window.close()">Cerrar</button></div>
+    @endif
     @php $config = fn ($k, $d = null) => \App\Models\ConfiguracionSitio::valor($k, $d); @endphp
     <h1>{{ $config('nombre_tienda', config('app.name')) }}</h1>
     @if ($config('direccion'))<div class="c">{{ $config('direccion') }}</div>@endif

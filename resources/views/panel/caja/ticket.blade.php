@@ -3,14 +3,17 @@
 <head>
     <meta charset="utf-8">
     <title>Corte de caja #{{ $corte->id }}</title>
-    @include('panel._ticket_estilos', ['cerrar' => true])
+    @include('panel._ticket_estilos', ['cerrar' => ! request()->boolean('ver')])
     <style>
         .grande { font-size: 14px; font-weight: bold; }
         .caja { border: 2px solid #000; padding: 4px; text-align: center; font-weight: bold; margin: 6px 0; }
         .firma { margin-top: 18px; border-top: 1px solid #000; text-align: center; font-size: 10px; padding-top: 2px; }
     </style>
 </head>
-<body onload="window.print()">
+<body @unless (request()->boolean('ver')) onload="window.print()" @endunless>
+    @if (request()->boolean('ver'))
+        <div class="barra">Vista previa del ticket<br><button onclick="window.print()">🖨 Imprimir</button> <button onclick="window.close()">Cerrar</button></div>
+    @endif
     @php
         $config = fn ($k, $d = null) => \App\Models\ConfiguracionSitio::valor($k, $d);
         $m = fn ($n) => '$'.number_format((float) $n, 2);

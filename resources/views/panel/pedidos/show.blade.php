@@ -11,7 +11,7 @@
 <a href="{{ route('panel.pedidos.index') }}" class="text-sm text-pink-700 hover:underline">← Pedidos</a>
 
 @if (session('ticket'))
-    <div class="mt-3"><a href="{{ session('ticket') }}" target="_blank" class="rounded-lg bg-stone-800 px-4 py-2 text-sm text-white">🖨 Imprimir ticket</a></div>
+    <div class="mt-3 flex flex-wrap gap-2"><a href="{{ session('ticket') }}?ver=1" target="_blank" class="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm">👁 Ver ticket</a><a href="{{ session('ticket') }}" target="_blank" class="rounded-lg bg-stone-800 px-4 py-2 text-sm text-white">🖨 Imprimir ticket</a></div>
 @endif
 
 <div class="mt-3 grid gap-6 lg:grid-cols-3"
@@ -121,7 +121,8 @@
             @endif
 
             @if ($pedido->venta)
-                <a href="{{ route('panel.ventas.ticket', $pedido->venta) }}" target="_blank" class="rounded-lg border px-4 py-2.5">Ticket {{ $pedido->venta->folio }}</a>
+                <a href="{{ route('panel.ventas.ticket', [$pedido->venta, 'ver' => 1]) }}" target="_blank" class="rounded-lg border px-4 py-2.5">👁 Ver ticket {{ $pedido->venta->folio }}</a>
+                <a href="{{ route('panel.ventas.ticket', $pedido->venta) }}" target="_blank" class="rounded-lg border px-4 py-2.5">🖨 Imprimir</a>
             @endif
         </div>
     </div>

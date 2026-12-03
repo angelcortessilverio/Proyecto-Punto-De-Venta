@@ -40,7 +40,7 @@
                     <td class="capitalize">{{ $v->metodo_pago }}</td>
                     <td class="text-right font-medium">{{ $dinero($v->total) }}</td>
                     <td class="whitespace-nowrap text-right no-underline">
-                        <a href="{{ route('panel.ventas.ticket', $v) }}" target="_blank" class="text-pink-700 hover:underline">Ticket</a>
+                        <a href="{{ route('panel.ventas.ticket', [$v, 'ver' => 1]) }}" target="_blank" class="text-pink-700 hover:underline">Ver</a> · <a href="{{ route('panel.ventas.ticket', $v) }}" target="_blank" class="text-pink-700 hover:underline">Imprimir</a>
                         @if ($v->estado === 'completada' && auth()->user()->tieneNivel(\App\Models\Rol::ENCARGADO))
                             <form method="POST" action="{{ route('panel.ventas.cancelar', $v) }}" class="ml-2 inline"
                                   onsubmit="const m = prompt('¿Cancelar la venta {{ $v->folio }}? Escribe el motivo:'); if (m === null) return false; this.motivo.value = m;">

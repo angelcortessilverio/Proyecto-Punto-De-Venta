@@ -69,7 +69,7 @@
         <div x-show="ultima" x-cloak class="rounded-xl bg-green-50 p-4 text-green-900 shadow-sm">
             <div class="font-semibold">Venta <span x-text="ultima?.folio"></span> registrada</div>
             <div class="text-sm">Total <span x-text="dinero(ultima?.total)"></span> · Cambio <b class="text-lg" x-text="dinero(ultima?.cambio)"></b></div>
-            <a :href="ultima?.ticket" target="_blank" class="mt-2 inline-block text-sm underline">Imprimir ticket</a>
+            <div class="mt-2 flex flex-wrap gap-x-4 text-sm"><a :href="ultima?.ticket + '?ver=1'" target="_blank" class="underline">👁 Ver ticket</a><a :href="ultima?.ticket" target="_blank" class="font-semibold underline">🖨 Imprimir ticket</a></div>
         </div>
     </div>
 

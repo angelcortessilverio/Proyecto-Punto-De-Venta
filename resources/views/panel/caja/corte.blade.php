@@ -19,7 +19,8 @@
             </p>
         </div>
         <div class="flex gap-2 print:hidden">
-            <a href="{{ route('panel.caja.corte.ticket', $corte) }}" target="_blank" class="rounded-lg bg-stone-800 px-3 py-1.5 text-sm text-white">🖨 Ticket de corte</a>
+            <a href="{{ route('panel.caja.corte.ticket', [$corte, 'ver' => 1]) }}" target="_blank" class="rounded-lg border border-stone-300 px-3 py-1.5 text-sm">👁 Ver ticket de corte</a>
+            <a href="{{ route('panel.caja.corte.ticket', $corte) }}" target="_blank" class="rounded-lg bg-stone-800 px-3 py-1.5 text-sm text-white">🖨 Imprimir ticket de corte</a>
             <button onclick="window.print()" class="rounded-lg border px-3 py-1.5 text-sm">Imprimir página</button>
         </div>
     </div>

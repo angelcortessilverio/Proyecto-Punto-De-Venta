@@ -74,6 +74,8 @@ class VentaMostradorTest extends TestCase
 
         $this->get('/panel/ventas')->assertOk()->assertSee('SPB-V000001')->assertSee('$45.00');
         $this->get('/panel/ventas/'.Venta::first()->id.'/ticket')->assertOk()->assertSee('Chicle')->assertSee('@page', false);
+        $this->get('/panel/ventas/'.Venta::first()->id.'/ticket')->assertSee('onload="window.print()"', false);                       // Imprimir
+        $this->get('/panel/ventas/'.Venta::first()->id.'/ticket?ver=1')->assertOk()->assertSee('Chicle')->assertSee('Vista previa del ticket')->assertDontSee('onload="window.print()"', false);   // Ver
         $this->get('/panel/ticket-prueba')->assertOk()->assertSee('TICKET DE PRUEBA');
         $this->get('/panel/ventas/'.Venta::first()->id.'/detalle')->assertOk()->assertSee('Venta SPB-V000001')->assertSee('Venta de mostrador')->assertSee('Paleta');
 
@@ -96,8 +98,11 @@ class VentaMostradorTest extends TestCase
         $this->assertSame($this->empleado->id, $corte->cerrado_por);
 
         // El empleado que cerró ve su corte y su ticket; otro empleado no.
-        $this->get('/panel/caja/cortes/'.$corte->id)->assertOk()->assertSee('Ticket de corte');
-        $this->get('/panel/caja/cortes/'.$corte->id.'/ticket')->assertOk()->assertSee('CORTE DE CAJA')->assertSee('FALTANTE')->assertSee('@page', false);
+        $this->get('/panel/caja/cortes/'.$corte->id)->assertOk()->assertSee('Ver ticket de corte')->assertSee('Imprimir ticket de corte');
+        $this->get('/panel/caja/cortes/'.$corte->id.'/ticket')->assertOk()->assertSee('CORTE DE CAJA')->assertSee('FALTANTE')->assertSee('@page', false)
+            ->assertSee('onload="window.print()"', false)->assertDontSee('Vista previa del ticket');      // «Imprimir»: sale directo
+        $this->get('/panel/caja/cortes/'.$corte->id.'/ticket?ver=1')->assertOk()->assertSee('CORTE DE CAJA')
+            ->assertSee('Vista previa del ticket')->assertDontSee('onload="window.print()"', false);   // «Ver»: solo se muestra
         $otro = Usuario::create(['rol_id' => Rol::EMPLEADO, 'nombre' => 'Otro', 'usuario' => 'otro', 'password' => 'Secreto1234']);
         $this->actingAs($otro)->get('/panel/caja/cortes/'.$corte->id.'/ticket')->assertForbidden();
     }

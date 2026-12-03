@@ -110,6 +110,7 @@ class TemporadasEspecialesTest extends TestCase
         $anticipo = PagoEspecial::first();
         $this->assertSame('anticipo', $anticipo->tipo);
         $this->get("/panel/especiales/pagos/{$anticipo->id}/ticket")->assertOk()->assertSee('ANTICIPO')->assertSee('SPB-E000001')->assertSee('$500.00'); // saldo
+        $this->get("/panel/especiales/pagos/{$anticipo->id}/ticket?ver=1")->assertOk()->assertSee('ANTICIPO')->assertSee('Vista previa del ticket')->assertDontSee('onload="window.print()"', false);
 
         // Listo y liquidación (pasa a entregado).
         $this->post("/panel/especiales/{$p->id}/listo")->assertSessionHas('ok');

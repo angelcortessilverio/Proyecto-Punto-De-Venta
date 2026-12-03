@@ -47,6 +47,7 @@
     </dl>
 
     <div class="flex justify-end gap-2 border-t pt-3">
+        <a href="{{ route('panel.ventas.ticket', [$venta, 'ver' => 1]) }}" target="_blank" class="rounded-lg border px-4 py-2 text-sm hover:bg-stone-50">👁 Ver ticket</a>
         <a href="{{ route('panel.ventas.ticket', $venta) }}" target="_blank" class="rounded-lg border px-4 py-2 text-sm hover:bg-stone-50">🖨 Imprimir ticket</a>
     </div>
 </div>
