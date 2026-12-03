@@ -162,5 +162,5 @@ Artisan::command('sync:web {--desde-cero : Vuelve a enviar y pedir todo}', funct
 Artisan::command('sync:subir {--desde-cero}', fn () => $this->call('sync:web', ['--desde-cero' => $this->option('desde-cero')]))
     ->purpose('Alias de sync:web');
 
-Schedule::command('sync:web')->everyFiveMinutes()->withoutOverlapping()
+Schedule::command('sync:web')->cron('*/'.max(1, min(30, (int) config('sync.cada_minutos', 2))).' * * * *')->withoutOverlapping()
     ->when(fn () => config('sync.url') && config('sync.token'));
