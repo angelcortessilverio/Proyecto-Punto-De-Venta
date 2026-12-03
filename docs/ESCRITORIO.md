@@ -25,6 +25,7 @@ base local SQLite, actualizador local y paquete con PHP (`escritorio\Construir-p
 La web conserva los endpoints; la PC ya no los usa. Para retomarlo hará falta definir qué se puede hacer sin internet (cobrar + ticket).
 
 ## Notas
-- Los folios usan el prefijo de `FOLIO_PREFIJO` (hoy `WEB-V000001`). Si quieres `SPB-V000001`, quita esa variable en Railway (los ya creados no cambian).
+- Los folios usan el código de la sucursal: `SPB-V000001` (V venta, P pedido en línea, E pedido especial, A anticipo). **No** definas `FOLIO_PREFIJO` en Railway.
+  Si quedaron folios `WEB-…` de cuando sí se usaba: `php artisan folios:quitar-web` (muestra qué haría) y `php artisan folios:quitar-web --aplicar`.
 - Fotos y banners viven en el Volume de Railway (`/data/uploads`).
 - Antes (modo local) los datos vivían en `%APPDATA%\ElOferton\datos.sqlite`; esa carpeta ya no se usa y se puede borrar.

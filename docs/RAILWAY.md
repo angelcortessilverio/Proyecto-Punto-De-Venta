@@ -72,7 +72,7 @@ php artisan db:seed --force
 Agrega al servicio web:
 ```
 SYNC_TOKEN=         # clave larga al azar (mínimo 40 caracteres); la misma va en la PC
-FOLIO_PREFIJO=WEB   # folios de la web: WEB-P000001, WEB-E000001 (no chocan con los SPB-... de la PC)
+# (No pongas FOLIO_PREFIJO: los folios usan el código de la sucursal, p. ej. SPB-V000001. Solo hace falta si algún día hay otra web/PC que genere folios por su cuenta.)
 ```
 El `ADMIN_PASSWORD` de la web solo sirve para el primer `db:seed`; cuando la PC sincroniza, el usuario `admin` de la PC reemplaza al de la web (misma cuenta, misma contraseña que en la PC).
 
