@@ -55,6 +55,7 @@ class VentaController extends Controller
                 'precio_normal' => (float) $a->precio,
                 'promo' => $a->promocionVigente?->etiqueta ?: $a->promocionVigente?->descripcion,
                 'mayoreo' => $a->mayoreoJson(),
+                'paquetes' => $a->paquetesJson(),
                 'disponible' => $a->stock_disponible,
             ])->values(),
         ]);

@@ -43,8 +43,8 @@
                                     <button type="button" class="h-8 w-8 rounded border" @click="r.cantidad++">+</button>
                                 </div>
                             </td>
-                            <td class="text-right"><span x-text="dinero(pu(r))"></span><div x-show="pu(r) < r.precio" class="text-xs text-green-700">mayoreo</div><div x-show="r.promo" class="text-xs text-pink-700" x-text="r.promo"></div><div x-show="r.precio < r.precio_normal" class="text-xs text-stone-400 line-through" x-text="dinero(r.precio_normal)"></div></td>
-                            <td class="text-right font-medium" x-text="dinero(pu(r) * r.cantidad)"></td>
+                            <td class="text-right"><span x-text="dinero(pu(r))"></span><div x-show="pu(r) < r.precio" class="text-xs text-green-700">mayoreo</div><div x-show="hayOferta(r)" class="text-xs font-medium text-green-700" x-text="ofertaTexto(r)"></div><div x-show="r.promo" class="text-xs text-pink-700" x-text="r.promo"></div><div x-show="r.precio < r.precio_normal" class="text-xs text-stone-400 line-through" x-text="dinero(r.precio_normal)"></div></td>
+                            <td class="text-right font-medium" x-text="dinero(linea(r))"></td>
                             <td class="text-right"><button type="button" class="text-red-600" @click="quitar(i)" title="Quitar">✕</button></td>
                         </tr>
                     </template>
@@ -121,7 +121,15 @@ function mostrador() {
 
         // Precio unitario con mayoreo: el escalón más alto alcanzado por la cantidad.
         pu(r) { let p = r.precio; for (const [desde, precio] of (r.mayoreo || [])) if (Number(r.cantidad) >= desde) p = Math.min(p, precio); return p; },
-        get total() { return Math.round(this.renglones.reduce((s, r) => s + this.pu(r) * r.cantidad, 0) * 100) / 100; },
+        // Total del renglón con ofertas «N por $X»: por cada grupo completo de N se cobra el paquete y las que sobran a precio unitario.
+        linea(r) {
+            const q = Number(r.cantidad) || 0, u = this.pu(r); let t = u * q;
+            for (const [n, p] of (r.paquetes || [])) if (q >= n) { const k = Math.floor(q / n + 1e-9); t = Math.min(t, k * p + (q - k * n) * u); }
+            return Math.round(t * 100) / 100;
+        },
+        hayOferta(r) { return this.linea(r) < Math.round(this.pu(r) * (Number(r.cantidad) || 0) * 100) / 100 - 0.001; },
+        ofertaTexto(r) { const q = Number(r.cantidad) || 0; const o = (r.paquetes || []).filter(([n]) => q >= n).sort((a, b) => b[0] - a[0])[0]; return o ? `Oferta ${o[0]} por $${o[1]}` : 'Oferta'; },
+        get total() { return Math.round(this.renglones.reduce((s, r) => s + this.linea(r), 0) * 100) / 100; },
         get piezas() { return this.renglones.reduce((s, r) => s + Number(r.cantidad), 0); },
         get cambio() { return Math.round((Number(this.recibido) - this.total) * 100) / 100; },
         get billetes() {

@@ -26,7 +26,7 @@
     <table>
         @foreach ($venta->detalles as $d)
             <tr><td colspan="2">{{ $d->articulo->producto->nombre }} ({{ $d->articulo->unidadMedida->abreviatura }})</td></tr>
-            <tr><td>{{ +$d->cantidad }} x ${{ number_format($d->precio_unitario, 2) }}</td><td class="r">${{ number_format($d->subtotal, 2) }}</td></tr>
+            <tr><td>{{ +$d->cantidad }} x ${{ number_format($d->precio_unitario, 2) }}@if ((float) $d->subtotal < round((float) $d->cantidad * $d->articulo->precioPara((float) $d->cantidad), 2) - 0.005) <i>(oferta)</i>@endif</td><td class="r">${{ number_format($d->subtotal, 2) }}</td></tr>
         @endforeach
     </table>
     <hr>

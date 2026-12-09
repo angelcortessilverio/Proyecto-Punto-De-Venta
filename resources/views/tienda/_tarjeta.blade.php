@@ -51,7 +51,12 @@
                 @if ($a->promocionVigente?->termina)
                     <div class="px-2 text-xs text-red-600">Oferta hasta el {{ $a->promocionVigente->termina->format('d/m') }}</div>
                 @endif
-                @foreach ($a->preciosMayoreo->filter(fn ($m) => (float) $m->precio < $a->precioVigente()) as $m)
+                @foreach ($a->ofertasPaquete() as $o)
+                    <div class="flex justify-between rounded bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                        <span>Oferta: {{ +$o->cantidad_minima }} por</span><b>${{ number_format($o->precio, 2) }}</b>
+                    </div>
+                @endforeach
+                @foreach ($a->escalonesMayoreo()->filter(fn ($m) => (float) $m->precio < $a->precioVigente()) as $m)
                     <div class="flex justify-between rounded bg-green-50 px-2 py-0.5 text-xs text-green-800">
                         <span>Mayoreo desde {{ +$m->cantidad_minima }}</span><b>${{ number_format($m->precio, 2) }} c/u</b>
                     </div>

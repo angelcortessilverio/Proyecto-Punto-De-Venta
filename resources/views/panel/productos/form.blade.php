@@ -121,7 +121,7 @@
                     <td class="font-mono text-xs">{{ $a->codigo_barras }}</td>
                     <td class="text-right">${{ number_format($a->precio, 2) }}
                         @foreach ($a->preciosMayoreo as $m)
-                            <div class="whitespace-nowrap text-xs text-green-700">desde {{ +$m->cantidad_minima }}: ${{ number_format($m->precio, 2) }}</div>
+                            <div class="whitespace-nowrap text-xs text-green-700">{{ $m->es_paquete ? +$m->cantidad_minima.' por $'.number_format($m->precio, 2) : 'desde '.+$m->cantidad_minima.': $'.number_format($m->precio, 2) }}</div>
                         @endforeach
                     </td>
                     <td class="text-right">${{ number_format($a->costo, 2) }}</td>
@@ -146,24 +146,32 @@
                         </form>
                         {{-- Precios de mayoreo --}}
                         <div class="mt-4 rounded-lg border border-green-200 bg-white p-3">
-                            <div class="text-sm font-medium text-green-800">Precios de mayoreo ({{ $a->unidadMedida->nombre }}, precio normal ${{ number_format($a->precio, 2) }})</div>
+                            <div class="text-sm font-medium text-green-800">Mayoreo y ofertas «N por $X» ({{ $a->unidadMedida->nombre }}, precio normal ${{ number_format($a->precio, 2) }})</div>
                             <div class="mt-2 flex flex-wrap gap-2">
                                 @forelse ($a->preciosMayoreo as $m)
                                     <form method="POST" action="{{ route('panel.mayoreo.destroy', $m) }}" class="flex items-center gap-2 rounded-full bg-green-50 py-1 pl-3 pr-1 text-sm text-green-900">
                                         @csrf @method('DELETE')
-                                        Desde {{ +$m->cantidad_minima }} → <b>${{ number_format($m->precio, 2) }}</b> c/u
+                                        @if ($m->es_paquete)<b>{{ +$m->cantidad_minima }} por ${{ number_format($m->precio, 2) }}</b> (oferta)@else Desde {{ +$m->cantidad_minima }} → <b>${{ number_format($m->precio, 2) }}</b> c/u @endif
                                         <button class="h-6 w-6 rounded-full text-red-600 hover:bg-red-50" title="Quitar">×</button>
                                     </form>
                                 @empty
-                                    <span class="text-sm text-stone-500">Sin mayoreo.</span>
+                                    <span class="text-sm text-stone-500">Sin mayoreo ni ofertas.</span>
                                 @endforelse
                             </div>
-                            <form method="POST" action="{{ route('panel.mayoreo.store', $a) }}" class="mt-3 flex flex-wrap items-end gap-2 text-sm">
+                            <form method="POST" action="{{ route('panel.mayoreo.store', $a) }}" class="mt-3 flex flex-wrap items-end gap-2 text-sm"
+                                  x-data="{ tipo: @js(old('_form') === 'm'.$a->id ? old('tipo', 'escalon') : 'escalon') }">
                                 @csrf
                                 <input type="hidden" name="_form" value="m{{ $a->id }}">
-                                <label>Desde (cantidad)<input name="cantidad_minima" type="number" step="0.001" min="2" required class="!w-28" value="{{ old('_form') === 'm'.$a->id ? old('cantidad_minima') : '' }}"></label>
-                                <label>Precio c/u<input name="precio" type="number" step="0.01" min="0" required class="!w-28" value="{{ old('_form') === 'm'.$a->id ? old('precio') : '' }}"></label>
-                                <button class="rounded-lg border border-green-300 px-3 py-2 text-green-800 hover:bg-green-50">+ Agregar escalón</button>
+                                <label>Tipo
+                                    <select name="tipo" x-model="tipo" class="!w-56">
+                                        <option value="escalon">Precio por pieza desde N</option>
+                                        <option value="paquete">Oferta: N piezas por $X</option>
+                                    </select>
+                                </label>
+                                <label><span x-text="tipo === 'paquete' ? 'Piezas del paquete (N)' : 'Desde (cantidad)'"></span><input name="cantidad_minima" type="number" :step="tipo === 'paquete' ? 1 : 0.001" min="2" required class="!w-28" value="{{ old('_form') === 'm'.$a->id ? old('cantidad_minima') : '' }}"></label>
+                                <label><span x-text="tipo === 'paquete' ? 'Precio del paquete ($)' : 'Precio c/u'"></span><input name="precio" type="number" step="0.01" min="0" required class="!w-28" value="{{ old('_form') === 'm'.$a->id ? old('precio') : '' }}"></label>
+                                <button class="rounded-lg border border-green-300 px-3 py-2 text-green-800 hover:bg-green-50" x-text="tipo === 'paquete' ? '+ Agregar oferta' : '+ Agregar escalón'"></button>
+                                <p x-show="tipo === 'paquete'" x-cloak class="basis-full text-xs text-stone-500">Ej.: 3 piezas por $5. Al cobrar, cada grupo de 3 sale en $5 y las que sobren a precio normal (3 → $5 · 4 → $5 + 1 · 6 → $10).</p>
                             </form>
                         </div>
 

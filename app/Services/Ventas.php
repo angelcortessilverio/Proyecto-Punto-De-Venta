@@ -51,8 +51,8 @@ class Ventas
                         "No alcanza {$a->producto->nombre}: hay {$a->stock_disponible} disponibles"
                         .($a->stock_apartado > 0 ? " (y {$a->stock_apartado} apartados en pedidos)." : '.'));
                 }
-                $precio = $a->precioPara($cant);
-                $subtotal = round($cant * $precio, 2);
+                $subtotal = $a->totalPara($cant);
+                $precio = $a->precioEfectivo($cant);
                 $total += $subtotal;
                 $detalles[] = ['articulo_id' => $id, 'cantidad' => $cant, 'precio_unitario' => $precio, 'costo_unitario' => $a->costo, 'subtotal' => $subtotal];
             }

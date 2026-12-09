@@ -23,6 +23,7 @@
         'vigente' => $r->articulo->precioVigente(),
         'promo' => $r->promo ? ($r->promo->etiqueta ?: 'Oferta') : null,
         'mayoreo' => $r->articulo->mayoreoJson(),
+        'paquetes' => $r->articulo->paquetesJson(),
         'disponible' => max(0, $r->articulo->stock_disponible),
     ])->values();
 @endphp
@@ -38,7 +39,7 @@
                         <td>
                             <div class="font-medium" x-text="r.nombre"></div>
                             <div class="text-xs text-stone-500"><span x-text="r.um"></span><template x-if="r.contenido"><span x-text="` · contiene ${r.contenido} (${dinero(pu(r) / r.piezas_por)} c/u)`"></span></template></div>
-                            <div x-show="r.contenido && r.cantidad > 1" class="text-xs text-stone-400" x-text="`Total: ${r.cantidad * r.piezas_por} ${r.contenido.split(' ').slice(1).join(' ')}`"></div>
+                            <div x-show="r.contenido && r.cantidad > 1" class="text-xs text-stone-400" x-text="r.contenido ? `Total: ${r.cantidad * r.piezas_por} ${r.contenido.split(' ').slice(1).join(' ')}` : ''"></div>
                             <div x-show="r.cantidad > r.disponible" class="text-xs text-red-600" x-text="`Solo hay ${r.disponible} disponibles`"></div>
                             <div x-show="siguiente(r)" class="text-xs text-green-700" x-text="siguiente(r)"></div>
                         </td>
@@ -46,6 +47,7 @@
                             <span x-text="dinero(pu(r))"></span>
                             <div x-show="pu(r) < r.normal" class="text-xs text-stone-400 line-through" x-text="dinero(r.normal)"></div>
                             <div x-show="esMayoreo(r)" class="text-xs text-green-700">precio de mayoreo</div>
+                            <div x-show="hayOferta(r)" class="text-xs font-medium text-green-700" x-text="ofertaTexto(r)"></div>
                             <div x-show="!esMayoreo(r) && r.promo" class="text-xs text-red-600" x-text="r.promo"></div>
                         </td>
                         <td>
@@ -55,7 +57,7 @@
                                 <button type="button" class="h-8 w-8 rounded border hover:bg-stone-50" @click="cambiar(r, r.cantidad + 1)" aria-label="Más">+</button>
                             </div>
                         </td>
-                        <td class="text-right font-medium" x-text="dinero(pu(r) * r.cantidad)"></td>
+                        <td class="text-right font-medium" x-text="dinero(linea(r))"></td>
                         <td class="text-right">
                             <form method="POST" :action="@js(url('carrito')) + '/' + r.id">
                                 @csrf @method('DELETE')
@@ -107,11 +109,21 @@ function carrito(renglones) {
         escalon(r) { let e = null; for (const [desde, precio] of r.mayoreo) if (r.cantidad >= desde) e = precio; return e; },
         pu(r) { const e = this.escalon(r); return e !== null ? Math.min(r.vigente, e) : r.vigente; },
         esMayoreo(r) { const e = this.escalon(r); return e !== null && e < r.vigente; },
+        // Total del renglón con ofertas «N por $X» (por cada grupo completo de N se cobra el paquete; el resto a precio unitario).
+        linea(r) {
+            const q = Number(r.cantidad) || 0, u = this.pu(r); let t = u * q;
+            for (const [n, p] of (r.paquetes || [])) if (q >= n) { const k = Math.floor(q / n + 1e-9); t = Math.min(t, k * p + (q - k * n) * u); }
+            return Math.round(t * 100) / 100;
+        },
+        hayOferta(r) { return this.linea(r) < Math.round(this.pu(r) * r.cantidad * 100) / 100 - 0.001; },
+        ofertaTexto(r) { const o = (r.paquetes || []).filter(([n]) => r.cantidad >= n).sort((a, b) => b[0] - a[0])[0]; return o ? `Oferta ${o[0]} por $${o[1]}` : 'Oferta'; },
         siguiente(r) {
+            const p = (r.paquetes || []).find(([n]) => r.cantidad < n);
+            if (p) return `Lleva ${p[0] - r.cantidad} más y paga ${p[0]} por ${this.dinero(p[1])}`;
             const s = r.mayoreo.find(([desde, precio]) => r.cantidad < desde && precio < r.vigente);
             return s ? `Lleva ${s[0] - r.cantidad} más y paga ${this.dinero(s[1])} c/u` : '';
         },
-        get total() { return Math.round(this.renglones.reduce((t, r) => t + Math.round(this.pu(r) * r.cantidad * 100) / 100, 0) * 100) / 100; },
+        get total() { return Math.round(this.renglones.reduce((t, r) => t + this.linea(r), 0) * 100) / 100; },
         get ahorro() { return Math.round((this.renglones.reduce((t, r) => t + r.normal * r.cantidad, 0) - this.total) * 100) / 100; },
         get faltan() { return this.renglones.some(r => r.cantidad > r.disponible); },
         cambiar(r, valor) {

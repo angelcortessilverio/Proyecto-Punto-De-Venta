@@ -19,6 +19,18 @@ class PedidoDetalle extends Model
         'subtotal' => 'decimal:2',
     ];
 
+    /** Lo surtido se cobra proporcional al total del renglón (así respeta las ofertas «N por $X»). */
+    public function subtotalSurtido(): float
+    {
+        $cant = (float) $this->cantidad;
+        $surtida = (float) $this->cantidad_surtida;
+        if ($surtida <= 0 || $cant <= 0) {
+            return 0.0;
+        }
+
+        return $surtida >= $cant ? round((float) $this->subtotal, 2) : round((float) $this->subtotal / $cant * $surtida, 2);
+    }
+
     public function pedido(): BelongsTo
     {
         return $this->belongsTo(Pedido::class);

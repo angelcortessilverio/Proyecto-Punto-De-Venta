@@ -53,10 +53,10 @@ class Carrito
             ->map(fn (Articulo $a) => (object) [
                 'articulo' => $a,
                 'cantidad' => $c[$a->id],
-                'precio' => $a->precioPara($c[$a->id]),
-                'mayoreo' => $a->precioPara($c[$a->id]) < $a->precioVigente(),
+                'precio' => $a->precioEfectivo($c[$a->id]),
+                'mayoreo' => $a->totalPara($c[$a->id]) < round($c[$a->id] * $a->precioVigente(), 2),
                 'promo' => $a->promocionVigente,
-                'subtotal' => round($c[$a->id] * $a->precioPara($c[$a->id]), 2),
+                'subtotal' => $a->totalPara($c[$a->id]),
                 'falta' => $c[$a->id] > $a->stock_disponible,
             ]);
     }

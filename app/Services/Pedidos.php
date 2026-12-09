@@ -43,8 +43,8 @@ class Pedidos
                     throw new InvalidArgumentException("{$a->producto->nombre} ya no está a la venta.");
                 }
                 $this->validarDisponible($a, $cant);
-                $precio = $a->precioPara($cant);
-                $subtotal = round($cant * $precio, 2);
+                $subtotal = $a->totalPara($cant);
+                $precio = $a->precioEfectivo($cant);
                 $total += $subtotal;
                 $detalles[] = ['articulo_id' => $id, 'cantidad' => $cant, 'precio_unitario' => $precio, 'subtotal' => $subtotal];
             }
@@ -240,7 +240,7 @@ class Pedidos
             foreach ($pedido->detalles as $d) {
                 $surtida = (float) $d->cantidad_surtida;
                 if ($surtida > 0) {
-                    $sub = round($surtida * (float) $d->precio_unitario, 2);
+                    $sub = $d->subtotalSurtido();
                     $total += $sub;
                     $renglones[] = ['articulo_id' => $d->articulo_id, 'cantidad' => $surtida, 'precio_unitario' => $d->precio_unitario, 'costo_unitario' => $articulos[$d->articulo_id]->costo, 'subtotal' => $sub];
                 }

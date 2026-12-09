@@ -4,7 +4,7 @@
 @php
     $activo = in_array($pedido->estado, ['pendiente', 'surtiendo', 'listo']);
     $surtible = in_array($pedido->estado, ['pendiente', 'surtiendo', 'listo']);
-    $totalSurtido = $pedido->detalles->sum(fn ($d) => (float) $d->cantidad_surtida * (float) $d->precio_unitario);
+    $totalSurtido = $pedido->detalles->sum(fn ($d) => $d->subtotalSurtido());
 @endphp
 
 @section('contenido')

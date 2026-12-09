@@ -72,7 +72,7 @@ class Articulo extends Modelo
      */
     public function precioPara(float $cantidad): float
     {
-        $escalon = $this->preciosMayoreo
+        $escalon = $this->escalonesMayoreo()
             ->filter(fn ($p) => $cantidad >= (float) $p->cantidad_minima)
             ->sortByDesc(fn ($p) => (float) $p->cantidad_minima)
             ->first();
@@ -80,10 +80,55 @@ class Articulo extends Modelo
         return min($this->precioVigente(), (float) ($escalon?->precio ?? $this->precio));
     }
 
-    /** Escalones para el navegador: [[desde, precio], ...] */
+    /** Escalones de mayoreo: «desde N piezas, cada una a $X». */
+    public function escalonesMayoreo(): \Illuminate\Support\Collection
+    {
+        return $this->preciosMayoreo->reject(fn ($p) => $p->es_paquete)->values();
+    }
+
+    /** Ofertas «N piezas por $X» (por ejemplo 3 por $5). */
+    public function ofertasPaquete(): \Illuminate\Support\Collection
+    {
+        return $this->preciosMayoreo->filter(fn ($p) => $p->es_paquete)->sortBy(fn ($p) => (float) $p->cantidad_minima)->values();
+    }
+
+    /**
+     * Total de un renglón con la cantidad dada: precio unitario (promoción / mayoreo) y, si hay ofertas «N por $X»,
+     * por cada grupo completo de N se cobra el precio del paquete y las que sobran a precio unitario
+     * (3 por $5: 3 → $5, 4 → $5 + 1, 6 → $10). Se cobra lo más barato para el cliente.
+     */
+    public function totalPara(float $cantidad): float
+    {
+        $unitario = $this->precioPara($cantidad);
+        $mejor = $cantidad * $unitario;
+        foreach ($this->ofertasPaquete() as $o) {
+            $n = (float) $o->cantidad_minima;
+            if ($n <= 0 || $cantidad < $n) {
+                continue;
+            }
+            $grupos = floor($cantidad / $n + 1e-9);
+            $mejor = min($mejor, $grupos * (float) $o->precio + ($cantidad - $grupos * $n) * $unitario);
+        }
+
+        return round($mejor, 2);
+    }
+
+    /** Precio efectivo por pieza para esa cantidad (total ÷ cantidad); es lo que se guarda como precio unitario. */
+    public function precioEfectivo(float $cantidad): float
+    {
+        return $cantidad > 0 ? round($this->totalPara($cantidad) / $cantidad, 2) : $this->precioPara($cantidad);
+    }
+
+    /** Escalones de mayoreo para el navegador: [[desde, precio], ...] */
     public function mayoreoJson(): array
     {
-        return $this->preciosMayoreo->map(fn ($p) => [(float) $p->cantidad_minima, (float) $p->precio])->values()->all();
+        return $this->escalonesMayoreo()->map(fn ($p) => [(float) $p->cantidad_minima, (float) $p->precio])->values()->all();
+    }
+
+    /** Ofertas «N por $X» para el navegador: [[N, precioDelPaquete], ...] */
+    public function paquetesJson(): array
+    {
+        return $this->ofertasPaquete()->map(fn ($p) => [(float) $p->cantidad_minima, (float) $p->precio])->values()->all();
     }
 
     /** "20 piezas" si se registró qué contiene (caja, bolsa…); null si no. */
