@@ -62,7 +62,7 @@ class ArticuloController extends Controller
      * Valida y arma los datos del artículo. Además:
      *  - sin código de barras genera uno interno;
      *  - la unidad de medida (y la que «contiene») puede ser nueva: se registra en el momento;
-     *  - «contiene» acepta cualquier unidad: si el producto aún no tiene ese artículo, se crea solo (precio y costo proporcionales).
+     *  - «contiene» (unidad + cantidad) es solo informativo; con «se puede desempacar» se enlaza con el artículo de esa unidad (si falta, se crea con precio y costo proporcionales).
      * Se llama dentro de una transacción: si algo falla, no queda nada a medias.
      */
     private function validar(Request $request, Producto $producto, ?Articulo $articulo = null): array
@@ -75,7 +75,8 @@ class ArticuloController extends Controller
             'precio' => ['required', 'numeric', 'min:0'],
             'costo' => ['nullable', 'numeric', 'min:0'],
             'stock_minimo' => ['nullable', 'numeric', 'min:0'],
-            'contiene_unidad_id' => ['nullable'],
+            'contiene_unidad_id' => ['nullable', Rule::requiredIf(fn () => filled($request->input('cantidad_contenida')) && blank($request->input('contiene_articulo_id')))],
+            'desempacable' => ['nullable', 'boolean'],
             'contiene_nueva_nombre' => ['nullable', 'required_if:contiene_unidad_id,__nueva', 'string', 'max:50'],
             'contiene_nueva_abreviatura' => ['nullable', 'required_if:contiene_unidad_id,__nueva', 'string', 'max:10'],
             'contiene_articulo_id' => ['nullable', Rule::exists('articulos', 'id')->where('producto_id', $producto->id),
@@ -85,6 +86,7 @@ class ArticuloController extends Controller
         ], [
             'codigo_barras.unique' => 'Ese código de barras ya está registrado en otro artículo.',
             'cantidad_contenida.required_with' => 'Indica cuántas unidades contiene.',
+            'contiene_unidad_id.required' => 'Elige qué unidad contiene.',
             'unidad_nueva_nombre.required_if' => 'Escribe el nombre de la nueva unidad.',
             'unidad_nueva_abreviatura.required_if' => 'Escribe la abreviatura de la nueva unidad.',
             'contiene_nueva_nombre.required_if' => 'Escribe el nombre de la nueva unidad contenida.',
@@ -104,28 +106,34 @@ class ArticuloController extends Controller
         $datos['stock_minimo'] = $datos['stock_minimo'] ?? 0;
         $datos['activo'] = $articulo ? $request->boolean('activo') : true;
 
-        // «Contiene»: por unidad (nuevo) o por artículo (compatibilidad).
+        // «Contiene» es un dato informativo (la caja trae 12 piezas): unidad + cantidad, sin exigir el artículo de esa unidad.
+        // «Se puede desempacar» (opcional) además lo enlaza con el artículo de esa unidad (si no existe, se crea) para poder abrir cajas.
         $contenidoId = null;
+        $contieneUnidadId = null;
+        $desempacable = $request->boolean('desempacable');
         if (filled($request->input('contiene_unidad_id'))) {
-            $contieneUnidad = $this->resolverUnidad($request->input('contiene_unidad_id'), $request->input('contiene_nueva_nombre'), $request->input('contiene_nueva_abreviatura'), 'contiene_unidad_id');
-            if ($contieneUnidad === $unidadId) {
+            $contieneUnidadId = $this->resolverUnidad($request->input('contiene_unidad_id'), $request->input('contiene_nueva_nombre'), $request->input('contiene_nueva_abreviatura'), 'contiene_unidad_id');
+            if ($contieneUnidadId === $unidadId) {
                 throw ValidationException::withMessages(['contiene_unidad_id' => 'Un artículo no puede contenerse a sí mismo: elige otra unidad.']);
             }
-            $hijo = $producto->articulos()->where('unidad_medida_id', $contieneUnidad)->first();
-            if (! $hijo) {
-                $cantidad = (float) $datos['cantidad_contenida'];
-                $hijo = $producto->articulos()->create([
-                    'unidad_medida_id' => $contieneUnidad,
-                    'codigo_barras' => CodigoBarras::generarInterno(),
-                    'precio' => round((float) $datos['precio'] / $cantidad, 2),
-                    'costo' => round((float) $datos['costo'] / $cantidad, 2),
-                    'stock_minimo' => 0,
-                    'activo' => true,
-                ]);
+            if ($desempacable) {
+                $hijo = $producto->articulos()->where('unidad_medida_id', $contieneUnidadId)->first();
+                if (! $hijo) {
+                    $cantidad = (float) $datos['cantidad_contenida'];
+                    $hijo = $producto->articulos()->create([
+                        'unidad_medida_id' => $contieneUnidadId,
+                        'codigo_barras' => CodigoBarras::generarInterno(),
+                        'precio' => round((float) $datos['precio'] / $cantidad, 2),
+                        'costo' => round((float) $datos['costo'] / $cantidad, 2),
+                        'stock_minimo' => 0,
+                        'activo' => true,
+                    ]);
+                }
+                $contenidoId = $hijo->id;
             }
-            $contenidoId = $hijo->id;
-        } elseif (filled($datos['contiene_articulo_id'] ?? null)) {
+        } elseif (filled($datos['contiene_articulo_id'] ?? null)) {       // compatibilidad: se eligió directamente el artículo
             $contenidoId = (int) $datos['contiene_articulo_id'];
+            $contieneUnidadId = Articulo::whereKey($contenidoId)->value('unidad_medida_id');
         }
 
         // Sin vueltas: si el contenido ya contiene a este artículo, desempacar daría un ciclo.
@@ -133,13 +141,13 @@ class ArticuloController extends Controller
             throw ValidationException::withMessages(['contiene_unidad_id' => 'Ese artículo ya contiene a este: no pueden contenerse entre sí.']);
         }
 
-        unset($datos['stock_inicial'], $datos['unidad_nueva_nombre'], $datos['unidad_nueva_abreviatura'], $datos['contiene_unidad_id'],
+        unset($datos['stock_inicial'], $datos['unidad_nueva_nombre'], $datos['unidad_nueva_abreviatura'], $datos['desempacable'],
             $datos['contiene_nueva_nombre'], $datos['contiene_nueva_abreviatura']);
+        $datos['contiene_unidad_id'] = $contieneUnidadId;
         $datos['contiene_articulo_id'] = $contenidoId;
-        if (! $contenidoId) {
+        if (! $contieneUnidadId) {
             $datos['cantidad_contenida'] = null;
         }
-
         return $datos;
     }
 

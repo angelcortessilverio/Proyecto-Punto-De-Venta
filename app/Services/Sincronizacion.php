@@ -36,7 +36,7 @@ class Sincronizacion
             'fks' => ['categoria_id' => 'categorias', 'marca_id' => 'marcas', 'temporada_id' => 'temporadas', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
         'banners' => ['clave' => 'uuid', 'cursor' => 'modificado_en', 'fks' => ['producto_id' => 'productos', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
         'articulos' => ['clave' => 'uuid', 'unica' => 'codigo_barras', 'cursor' => 'modificado_en', 'excluir' => ['stock_apartado'],
-            'fks' => ['producto_id' => 'productos!', 'unidad_medida_id' => 'unidades_medida!', 'contiene_articulo_id' => 'articulos', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
+            'fks' => ['producto_id' => 'productos!', 'unidad_medida_id' => 'unidades_medida!', 'contiene_unidad_id' => 'unidades_medida', 'contiene_articulo_id' => 'articulos', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
         'precios_mayoreo' => ['clave' => 'uuid', 'cursor' => 'modificado_en', 'fks' => ['articulo_id' => 'articulos!', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
         'promociones' => ['clave' => 'uuid', 'cursor' => 'modificado_en', 'fks' => ['articulo_id' => 'articulos!', 'creado_por' => 'usuarios', 'modificado_por' => 'usuarios']],
         'cortes_caja' => ['clave' => 'uuid', 'cursor' => 'COALESCE(cerrado_en, abierto_en)', 'retroceso' => 259200,

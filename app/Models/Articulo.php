@@ -38,7 +38,31 @@ class Articulo extends Modelo
         return $this->belongsTo(UnidadMedida::class);
     }
 
-    /** Artículo que viene dentro (ej. la caja contiene 12 piezas de ese artículo). */
+    /** Unidad de medida de lo que trae dentro (dato informativo: la caja trae 12 «piezas»). */
+    public function unidadContenida(): BelongsTo
+    {
+        return $this->belongsTo(UnidadMedida::class, 'contiene_unidad_id');
+    }
+
+    /** Nombre de la unidad que contiene: la anotada, o la del artículo enlazado para desempacar. */
+    private function nombreContenido(): ?string
+    {
+        return $this->unidadContenida?->nombre ?? $this->contiene?->unidadMedida?->nombre;
+    }
+
+    /** "12 Piezas" (con mayúscula) para tablas; null si no se registró qué contiene. */
+    public function contenidoLista(): ?string
+    {
+        $nombre = $this->nombreContenido();
+        if (! $nombre || ! $this->cantidad_contenida) {
+            return null;
+        }
+        $n = +$this->cantidad_contenida;
+
+        return $n.' '.$nombre.($n == 1 ? '' : 's');
+    }
+
+    /** Artículo que viene dentro (ej. la caja contiene 12 piezas de ese artículo), para poder desempacar. */
     public function contiene(): BelongsTo
     {
         return $this->belongsTo(Articulo::class, 'contiene_articulo_id');
@@ -134,11 +158,11 @@ class Articulo extends Modelo
     /** "20 piezas" si se registró qué contiene (caja, bolsa…); null si no. */
     public function contenidoTexto(): ?string
     {
-        if (! $this->contiene_articulo_id || ! $this->cantidad_contenida) {
+        if (! $this->cantidad_contenida || ! $this->nombreContenido()) {
             return null;
         }
         $n = +$this->cantidad_contenida;
-        $um = mb_strtolower($this->contiene?->unidadMedida?->nombre ?? 'pieza');
+        $um = mb_strtolower($this->nombreContenido());
 
         return $n.' '.$um.($n == 1 ? '' : 's');
     }

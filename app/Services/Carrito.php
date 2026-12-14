@@ -49,7 +49,7 @@ class Carrito
             return collect();
         }
 
-        return Articulo::with(['producto', 'unidadMedida', 'preciosMayoreo', 'promocionVigente', 'contiene.unidadMedida'])->whereIn('id', array_keys($c))->get()
+        return Articulo::with(['producto', 'unidadMedida', 'preciosMayoreo', 'promocionVigente', 'contiene.unidadMedida', 'unidadContenida'])->whereIn('id', array_keys($c))->get()
             ->map(fn (Articulo $a) => (object) [
                 'articulo' => $a,
                 'cantidad' => $c[$a->id],

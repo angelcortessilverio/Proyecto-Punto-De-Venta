@@ -128,7 +128,7 @@
                     <td class="text-right font-medium">{{ +$a->stock }}</td>
                     <td class="text-right">{{ +$a->stock_apartado }}</td>
                     <td class="text-right">{{ +$a->stock_minimo }}</td>
-                    <td>{{ $a->contiene ? +$a->cantidad_contenida.' '.$a->contiene->unidadMedida->nombre.(+$a->cantidad_contenida == 1 ? '' : 's') : '—' }}</td>
+                    <td>{{ $a->contenidoLista() ?? '—' }}@if ($a->contiene_articulo_id) <span class="block text-[11px] text-green-700">se puede desempacar</span>@endif</td>
                     <td>{{ $a->fecha_ultima_compra?->format('d/m/Y') ?? '—' }}</td>
                     <td class="text-right"><button type="button" class="text-pink-700 hover:underline" @click="editando = !editando">Editar</button></td>
                 </tr>

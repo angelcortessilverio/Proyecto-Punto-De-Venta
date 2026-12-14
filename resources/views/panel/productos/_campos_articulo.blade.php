@@ -1,10 +1,11 @@
 {{-- Campos compartidos para crear / editar un artículo. Requiere $form, $art, $producto, $unidades, $v --}}
 @php
     $umActual = (string) $v($form, 'unidad_medida_id', $art->unidad_medida_id);
-    $contieneUm = (string) $v($form, 'contiene_unidad_id', $art->contiene?->unidad_medida_id);
+    $contieneUm = (string) $v($form, 'contiene_unidad_id', $art->contiene_unidad_id ?? $art->contiene?->unidad_medida_id);
+    $desempaca = old('_form') === $form ? (bool) old('desempacable') : (bool) $art->contiene_articulo_id;
     $usadas = $producto->articulos->pluck('unidad_medida_id')->map(fn ($i) => (int) $i)->all();   // presentaciones que ya tiene el producto
 @endphp
-<div x-data="{ um: @js($umActual), cont: @js($contieneUm) }" class="contents">
+<div x-data="{ um: @js($umActual), cont: @js($contieneUm), desemp: @js($desempaca) }" class="contents">
     <label class="block text-sm sm:col-span-2">Unidad de medida
         <select name="unidad_medida_id" x-model="um" required>
             @if ($umActual === '')<option value="" disabled>Elige una unidad…</option>@endif
@@ -45,11 +46,11 @@
     <label class="block text-sm">Stock mínimo
         <input name="stock_minimo" type="number" step="0.001" min="0" value="{{ $v($form, 'stock_minimo', $art->stock_minimo !== null ? +$art->stock_minimo : 0) }}">
     </label>
-    <label class="block text-sm sm:col-span-2">Contiene (para desempacar)
+    <label class="block text-sm sm:col-span-2">Contiene (cuántas trae dentro)
         <select name="contiene_unidad_id" x-model="cont">
             <option value="">— Nada —</option>
             @foreach ($unidades as $u)
-                <option value="{{ $u->id }}" :disabled="um === '{{ $u->id }}'">{{ $u->nombre }}{{ in_array($u->id, $usadas, true) ? '' : ' (se crea sola)' }}</option>
+                <option value="{{ $u->id }}" :disabled="um === '{{ $u->id }}'">{{ $u->nombre }}</option>
             @endforeach
             <option value="__nueva">➕ Nueva unidad de medida…</option>
         </select>
@@ -66,8 +67,12 @@
             <input name="contiene_nueva_abreviatura" maxlength="10" placeholder="Ej. BOL" value="{{ $v($form, 'contiene_nueva_abreviatura') }}" :required="cont === '__nueva'">
         </label>
     </div>
+    <label class="flex items-center gap-2 text-sm sm:col-span-2" x-show="cont !== ''" x-cloak>
+        <input type="checkbox" name="desempacable" value="1" x-model="desemp" class="!w-4"> Se puede desempacar
+    </label>
     <p x-show="cont !== ''" x-cloak class="text-xs text-stone-500 sm:col-span-4 lg:col-span-8">
-        Si ese artículo todavía no existe en este producto, se crea solo: con código de barras automático y un precio y costo proporcionales
-        (precio de este artículo ÷ cuántas contiene). Ajústalos después si hace falta.
+        Es solo un dato: se muestra en la tienda y en el mostrador (por ejemplo «Contiene 12 piezas»).
+        <span x-show="desemp">Con «Se puede desempacar» se enlaza con el artículo de esa unidad (si aún no existe se crea, con código de barras automático y precio y costo proporcionales)
+        y desde Inventario podrás abrir cajas en piezas.</span>
     </p>
 </div>

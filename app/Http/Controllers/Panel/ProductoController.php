@@ -64,7 +64,7 @@ class ProductoController extends Controller
 
     public function edit(Request $request, Producto $producto)
     {
-        $producto->load(['articulos.unidadMedida', 'articulos.contiene.unidadMedida', 'articulos.preciosMayoreo']);
+        $producto->load(['articulos.unidadMedida', 'articulos.contiene.unidadMedida', 'articulos.unidadContenida', 'articulos.preciosMayoreo']);
 
         return view('panel.productos.form', [
             'producto' => $producto,

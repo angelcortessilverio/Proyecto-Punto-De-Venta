@@ -35,7 +35,7 @@ class VentaController extends Controller
             return response()->json(['resultados' => []]);
         }
 
-        $base = Articulo::with(['producto', 'unidadMedida', 'preciosMayoreo', 'promocionVigente', 'contiene.unidadMedida'])->where('activo', true)
+        $base = Articulo::with(['producto', 'unidadMedida', 'preciosMayoreo', 'promocionVigente', 'contiene.unidadMedida', 'unidadContenida'])->where('activo', true)
             ->whereHas('producto', fn ($p) => $p->where('activo', true));
 
         $exacto = (clone $base)->where('codigo_barras', $q)->first();

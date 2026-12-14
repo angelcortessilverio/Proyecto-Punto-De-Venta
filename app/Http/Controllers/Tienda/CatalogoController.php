@@ -25,7 +25,7 @@ class CatalogoController extends Controller
         }
 
         $conArticulos = ['articulos' => fn ($a) => $a->where('activo', true)
-            ->with(['unidadMedida', 'preciosMayoreo', 'promocionVigente', 'contiene.unidadMedida'])->orderBy('precio')];
+            ->with(['unidadMedida', 'preciosMayoreo', 'promocionVigente', 'contiene.unidadMedida', 'unidadContenida'])->orderBy('precio')];
         $enOferta = fn ($c) => $c->whereHas('articulos', fn ($a) => $a->where('activo', true)
             ->whereHas('promociones', fn ($p) => $p->vigentes()));
         $visibles = fn () => Producto::with($conArticulos + ['marca'])->where('activo', true)->where('visible_tienda', true)->deTemporadaVisible()
