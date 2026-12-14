@@ -87,3 +87,9 @@ Primera sincronización: abre el sistema de escritorio (o `php artisan sync:web 
 - El administrador sube ahí `El-Oferton-completo-vX.Y.Z.zip` (lo genera `escritorio\Construir-paquete.bat`); el dueño y el administrador lo descargan con sesión iniciada.
 - El archivo se guarda en el disco privado `instaladores` (`INSTALADORES_PATH=/data/instaladores` dentro del Volume único).
 - El comando de inicio ya permite subidas de hasta 300 MB.
+
+## Empezar de cero (vaciar datos de prueba)
+`php artisan datos:vaciar` (en la Console del servicio) muestra qué tablas vaciaría y cuántas filas tienen, sin borrar nada.
+`php artisan datos:vaciar --aplicar` pide escribir `VACIAR` y entonces borra productos, ventas, pedidos, clientes, chat, bitácora y folios.
+**Conserva** usuarios (con roles y sucursal), ajustes del sitio, unidades de medida y temporadas. No se puede deshacer:
+antes crea un respaldo (MySQL → Backups). Las fotos de `/data/uploads` no se borran (quedan sueltas).

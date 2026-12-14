@@ -75,3 +75,64 @@ Artisan::command('folios:quitar-web {--aplicar : Hace el cambio (sin esto solo m
     });
     $this->info(count($cambios).' folio(s) actualizados.');
 })->purpose('Cambia los folios WEB-… ya creados al código de su sucursal (SPB-…)');
+
+/*
+ * Deja la base «en blanco» para empezar a usar el sistema de verdad: vacía TODAS las tablas de datos
+ * (productos, ventas, pedidos, clientes, chat, bitácora, folios…) y conserva los USUARIOS, los roles y la sucursal,
+ * los ajustes del sitio, las unidades de medida y las temporadas.
+ * Sin --aplicar solo muestra qué haría. NO se puede deshacer: haz antes un respaldo (Railway → MySQL → Backups).
+ */
+Artisan::command('datos:vaciar {--aplicar : Hace el borrado (sin esto solo muestra el plan)} {--forzar : No pide escribir VACIAR (para pruebas)}', function () {
+    // Se conservan: los usuarios y lo que ellos necesitan (roles, sucursal), los ajustes del sitio (nombre, colores, ancho del ticket),
+    // las unidades de medida y las temporadas, y las tablas del sistema (migraciones, sesiones…).
+    $conserva = ['migrations', 'usuarios', 'roles', 'sucursales', 'configuracion_sitio', 'unidades_medida', 'temporadas',
+        'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'password_reset_tokens'];
+    $tablas = collect(\Illuminate\Support\Facades\Schema::getTableListing())
+        ->map(fn ($t) => str_contains($t, '.') ? substr(strrchr($t, '.'), 1) : $t)
+        ->reject(fn ($t) => in_array($t, $conserva, true))->values();
+
+    $this->line('Base de datos: <info>'.\Illuminate\Support\Facades\DB::connection()->getDatabaseName().'</info> ('.\Illuminate\Support\Facades\DB::getDriverName().')');
+    $this->line('Se CONSERVAN los usuarios: <info>'.\Illuminate\Support\Facades\DB::table('usuarios')->count().'</info> (con sus roles y la sucursal), los ajustes del sitio, las unidades de medida, las temporadas y la sesión abierta.');
+    $this->newLine();
+    $total = 0;
+    foreach ($tablas as $t) {
+        $n = \Illuminate\Support\Facades\DB::table($t)->count();
+        $total += $n;
+        $this->line(sprintf('  %-26s %6d fila(s)', $t, $n));
+    }
+    $this->newLine();
+    $this->warn("Se vaciarían {$tablas->count()} tablas ($total filas en total). Los folios vuelven a empezar en 1.");
+
+    if (! $this->option('aplicar')) {
+        return $this->comment('Solo simulación. Para borrar de verdad: php artisan datos:vaciar --aplicar');
+    }
+    if (! $this->option('forzar') && $this->ask('Escribe VACIAR para borrar todo esto (no se puede deshacer)') !== 'VACIAR') {
+        return $this->error('Cancelado: no se borró nada.') ?: 1;
+    }
+
+    \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
+    try {
+        // Se vacía tabla por tabla; si alguna no se deja por sus relaciones (por ejemplo SQLite dentro de una transacción),
+        // se reintenta después de vaciar las que dependen de ella.
+        $pendientes = $tablas->all();
+        while ($pendientes) {
+            $siguen = [];
+            foreach ($pendientes as $t) {
+                try {
+                    \Illuminate\Support\Facades\DB::table($t)->truncate();
+                } catch (\Illuminate\Database\QueryException $e) {
+                    $siguen[] = $t;
+                    $ultimo = $e;
+                }
+            }
+            if (count($siguen) === count($pendientes)) {
+                throw $ultimo;                              // ninguna avanzó: algo raro, se corta
+            }
+            $pendientes = $siguen;
+        }
+    } finally {
+        \Illuminate\Support\Facades\Schema::enableForeignKeyConstraints();
+    }
+    $this->call('db:seed', ['--force' => true]);       // por si faltara algo base (no pisa nada ni toca a los usuarios)
+    $this->info('Listo: datos del negocio vaciados; usuarios y ajustes conservados.');
+})->purpose('Vacía todas las tablas de datos y conserva los usuarios (empezar de cero)');
