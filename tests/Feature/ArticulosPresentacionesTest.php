@@ -114,6 +114,25 @@ class ArticulosPresentacionesTest extends TestCase
             'contiene_unidad_id' => $this->um('CJ'), 'cantidad_contenida' => 1])->assertSessionHasErrors('contiene_unidad_id');
     }
 
+    public function test_tras_agregar_un_articulo_regresa_al_formulario_limpio_y_ofrece_seguir_con_otro_producto(): void
+    {
+        $cat = \App\Models\Categoria::create(['nombre' => 'Dulce', 'slug' => 'dulce']);
+        $this->p->update(['categoria_id' => $cat->id]);
+
+        $r = $this->from("/panel/productos/{$this->p->id}/edit")->post($this->url(), ['unidad_medida_id' => $this->um('PZ'), 'precio' => 5]);
+        $r->assertSessionHasNoErrors();
+        $this->assertStringEndsWith('#agregar-articulo', $r->headers->get('Location'));     // vuelve justo al formulario de agregar
+
+        // El formulario sale limpio y hay un enlace para registrar otro producto conservando la categoría.
+        $html = $this->get("/panel/productos/{$this->p->id}/edit")->assertOk()->getContent();
+        $this->assertStringContainsString('id="agregar-articulo"', $html);
+        $this->assertStringContainsString('Listo, registrar otro producto', $html);
+        $this->assertStringContainsString('categoria_id='.$cat->id, $html);
+
+        // El producto nuevo arranca con la categoría del anterior.
+        $this->get(route('panel.productos.create', ['categoria_id' => $cat->id]))->assertOk();
+    }
+
     public function test_el_formulario_ofrece_todas_las_unidades_y_marca_las_ya_agregadas(): void
     {
         $this->post($this->url(), ['unidad_medida_id' => $this->um('PZ'), 'precio' => 5]);

@@ -188,7 +188,7 @@
         </table>
         </div>
 
-        <form method="POST" action="{{ route('panel.articulos.store', $producto) }}" class="mt-5 grid gap-3 border-t border-stone-200 pt-4 sm:grid-cols-4 lg:grid-cols-8">
+        <form id="agregar-articulo" method="POST" action="{{ route('panel.articulos.store', $producto) }}" class="mt-5 grid scroll-mt-4 gap-3 border-t border-stone-200 pt-4 sm:grid-cols-4 lg:grid-cols-8">
             @csrf
             <input type="hidden" name="_form" value="nuevo">
             <h3 class="font-medium sm:col-span-4 lg:col-span-8">Agregar artículo</h3>
@@ -196,10 +196,19 @@
             <label class="block text-sm">Stock inicial
                 <input name="stock_inicial" type="number" step="0.001" min="0" value="{{ $v('nuevo', 'stock_inicial', 0) }}">
             </label>
-            <div class="flex items-end sm:col-span-4 lg:col-span-8">
+            <div class="flex flex-wrap items-end gap-3 sm:col-span-4 lg:col-span-8">
                 <button class="rounded-lg bg-pink-600 px-4 py-2 text-white hover:bg-pink-700">Agregar artículo</button>
+                <a href="{{ route('panel.productos.create', array_filter(['categoria_id' => $producto->categoria_id, 'marca_id' => $producto->marca_id, 'temporada_id' => $producto->temporada_id])) }}"
+                   class="rounded-lg border border-stone-300 px-4 py-2 text-stone-700 hover:bg-stone-50">Listo, registrar otro producto →</a>
             </div>
         </form>
     </section>
+    <script>
+        // Al volver de agregar un artículo, el cursor queda en el formulario limpio para capturar el siguiente.
+        if (location.hash === '#agregar-articulo') {
+            const f = document.getElementById('agregar-articulo');
+            f?.querySelector('select[name=unidad_medida_id]')?.focus({ preventScroll: true });
+        }
+    </script>
 @endif
 @endsection

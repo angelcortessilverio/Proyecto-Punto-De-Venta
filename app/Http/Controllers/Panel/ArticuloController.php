@@ -30,7 +30,8 @@ class ArticuloController extends Controller
             }
         });
 
-        return back()->with('ok', 'Artículo agregado.');
+        // Se regresa justo al formulario de «Agregar artículo» (ya limpio), para seguir capturando presentaciones sin bajar a buscarlo.
+        return redirect(strtok(url()->previous(), '#').'#agregar-articulo')->with('ok', 'Artículo agregado. Puedes agregar otra presentación o pasar a otro producto.');
     }
 
     public function update(Request $request, Articulo $articulo)

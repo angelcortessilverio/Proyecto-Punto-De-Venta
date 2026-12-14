@@ -38,7 +38,13 @@ class ProductoController extends Controller
     public function create(Request $request)
     {
         return view('panel.productos.form', [
-            'producto' => new Producto(['visible_tienda' => true, 'activo' => true]),
+            'producto' => new Producto([
+                'visible_tienda' => true, 'activo' => true,
+                // Al encadenar productos ("Registrar otro producto") se arrastran la categoría, la marca y la temporada del anterior.
+                'categoria_id' => $request->query('categoria_id') ?: null,
+                'marca_id' => $request->query('marca_id') ?: null,
+                'temporada_id' => $request->query('temporada_id') ?: null,
+            ]),
             'categorias' => $this->categorias(),
             'codigoInicial' => $request->query('codigo'),
         ]);
