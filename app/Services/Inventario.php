@@ -65,11 +65,12 @@ class Inventario
 
     /**
      * Empaqueta: saca de $origen (abriendo $cantidad bolsas, o usando $cantidad piezas sueltas) y arma paquetes de $destino.
-     * Ej.: 1 bolsa de 30 piezas → 6 bolsitas de 5. Lo que no alcanza para otro paquete:
+     * Ej.: 1 bolsa de 30 piezas → 6 bolsitas de 5. No hace falta vender por pieza: lo que no alcanza para otro paquete:
      *  - si se parte de piezas sueltas, simplemente se quedan sueltas;
-     *  - si se abrió una bolsa, las piezas sobrantes pasan al artículo «pieza» del producto (si no existe, se avisa).
+     *  - si se abrió una bolsa y el producto tiene artículo «pieza», las sobrantes pasan a él;
+     *  - si no lo tiene, se quedan en la bolsa: solo se descuenta la fracción usada (24 de 30 = 0.8 bolsa).
      *
-     * @return array{paquetes:int, usado:float, sobrante:float, salida:MovimientoInventario, entrada:MovimientoInventario}
+     * @return array{paquetes:int, usado:float, sobrante:float, a_piezas:bool, salida:MovimientoInventario, entrada:MovimientoInventario}
      */
     public function empaquetar(Articulo $origen, float $cantidad, Articulo $destino, string $metodo = 'escaneo'): array
     {
@@ -88,21 +89,22 @@ class Inventario
             }
 
             $total = round($cantidad * $porOrigen, 3);
-            $paquetes = (int) floor($total / $porPaquete + 1e-9);
+            // La fracción de bolsa se guarda con 3 decimales: se tolera ese redondeo para no perder un paquete (9.99 = 10).
+            $paquetes = (int) floor(($total + $porOrigen * 0.0006) / $porPaquete + 1e-9);
             if ($paquetes < 1) {
                 throw new InvalidArgumentException('No alcanza ni para un paquete: se necesitan '.(+$porPaquete).' y hay '.(+$total).'.');
             }
             $usado = round($paquetes * $porPaquete, 3);
-            $sobrante = round($total - $usado, 3);
+            $sobrante = max(0.0, round($total - $usado, 3));
 
-            // Piezas sueltas: solo se toman las que entran en paquetes. Bolsas abiertas: las que sobren se vuelven piezas.
+            // Piezas sueltas: solo se toman las que entran en paquetes.
             $sueltas = $porOrigen == 1.0 && (int) $origen->unidad_medida_id === $unidad;
             $salen = $sueltas ? $usado : $cantidad;
             $piezas = null;
             if (! $sueltas && $sobrante > 0) {
                 $piezas = Articulo::where('producto_id', $origen->producto_id)->where('unidad_medida_id', $unidad)->lockForUpdate()->first();
                 if (! $piezas) {
-                    throw new InvalidArgumentException('Sobran '.(+$sobrante).' y este producto no tiene un artículo por pieza donde guardarlas: agrégalo o usa una cantidad que salga exacta.');
+                    $salen = min($cantidad, round($usado / $porOrigen, 3));
                 }
             }
 
@@ -118,7 +120,7 @@ class Inventario
                 $destino->update(['costo' => round((float) $origen->costo / $porOrigen * $porPaquete, 2)]);
             }
 
-            return ['paquetes' => $paquetes, 'usado' => $salen, 'sobrante' => $sueltas ? 0.0 : $sobrante, 'salida' => $salida, 'entrada' => $entrada];
+            return ['paquetes' => $paquetes, 'usado' => $salen, 'sobrante' => $sueltas ? 0.0 : $sobrante, 'a_piezas' => (bool) $piezas, 'salida' => $salida, 'entrada' => $entrada];
         });
     }
 

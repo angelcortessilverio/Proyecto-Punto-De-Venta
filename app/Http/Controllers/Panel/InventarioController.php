@@ -73,7 +73,11 @@ class InventarioController extends Controller
                 'empaquetar' => (function () use ($inventario, $a, $cant, $datos) {
                     $res = $inventario->empaquetar($a, $cant, Articulo::findOrFail($datos['destino_id']), $datos['metodo']);
 
-                    return "Se armaron {$res['paquetes']} paquete(s) usando ".(+$res['usado']).'.'.($res['sobrante'] > 0 ? ' Sobraron '.(+$res['sobrante']).' que quedaron como piezas.' : '');
+                    return "Se armaron {$res['paquetes']} paquete(s) usando ".(+$res['usado']).'.'.match (true) {
+                        $res['sobrante'] <= 0 => '',
+                        $res['a_piezas'] => ' Sobraron '.(+$res['sobrante']).' que quedaron como piezas.',
+                        default => ' Quedan '.(+$res['sobrante']).' sin empaquetar en lo que no se usó.',
+                    };
                 })(),
                 'conteo' => ($m = $inventario->ajustarConteo($a, $cant, $datos['metodo'], $datos['nota'] ?? null))
                     ? 'Stock ajustado: '.($m->cantidad > 0 ? '+' : '').(+$m->cantidad).", ahora hay {$cant}."
@@ -124,6 +128,7 @@ class InventarioController extends Controller
             'por_paquete' => (float) $d->cantidad_contenida,
             'por_origen' => $a->contenidoEn((int) $d->contiene_unidad_id),
             'sueltas' => (int) $a->unidad_medida_id === (int) $d->contiene_unidad_id,
+            'a_piezas' => Articulo::where('producto_id', $a->producto_id)->where('unidad_medida_id', $d->contiene_unidad_id)->exists(),
         ])->values();
 
         return [

@@ -78,15 +78,28 @@ class EmpaqueYSoloEnLineaTest extends TestCase
         $this->assertEquals(3, $bolsa->fresh()->stock);
     }
 
-    public function test_sin_articulo_pieza_no_se_abre_la_bolsa_si_quedarian_sobrantes(): void
+    public function test_sin_vender_por_pieza_lo_que_sobra_se_queda_en_la_bolsa(): void
     {
         [$bolsa, $bolsita] = $this->bombones(conPieza: false);
         $bolsita->update(['cantidad_contenida' => 8]);
 
-        $this->empaquetar('BOLSA30', 1, $bolsita)->assertStatus(422);
+        $this->empaquetar('BOLSA30', 1, $bolsita)->assertOk();
 
-        $this->assertEquals(4, $bolsa->fresh()->stock);
-        $this->assertEquals(0, $bolsita->fresh()->stock);
+        // Se usan 24 de 30: sale 0.8 de bolsa y quedan 3.2.
+        $this->assertEquals(3.2, (float) $bolsa->fresh()->stock);
+        $this->assertEquals(3, $bolsita->fresh()->stock);
+    }
+
+    public function test_el_redondeo_de_la_fraccion_no_hace_perder_un_paquete(): void
+    {
+        [$bolsa, $bolsita] = $this->bombones(conPieza: false);
+        $bolsita->update(['cantidad_contenida' => 10]);
+        $bolsa->update(['stock' => 0.333]);
+
+        $this->empaquetar('BOLSA30', 0.333, $bolsita)->assertOk();
+
+        $this->assertEquals(1, $bolsita->fresh()->stock);
+        $this->assertEquals(0, (float) $bolsa->fresh()->stock);
     }
 
     public function test_desde_piezas_sueltas_solo_se_usan_las_que_entran(): void

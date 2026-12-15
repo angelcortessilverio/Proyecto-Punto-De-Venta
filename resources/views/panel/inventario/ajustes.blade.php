@@ -92,10 +92,11 @@ function ajustes() {
         empaqueTexto() {
             const d = this.art?.empaquetables.find(x => x.id === this.destino); const n = Number(this.cantidad) || 0;
             if (!d || !n) return '';
-            const total = n * d.por_origen, k = Math.floor(total / d.por_paquete + 1e-9), resto = Math.round((total - k * d.por_paquete) * 1000) / 1000;
+            const total = n * d.por_origen, k = Math.floor((total + d.por_origen * 0.0006) / d.por_paquete + 1e-9), resto = Math.round((total - k * d.por_paquete) * 1000) / 1000;
             if (k < 1) return `No alcanza: hacen falta ${d.por_paquete}.`;
-            const usan = d.sueltas ? k * d.por_paquete : n;
-            return `Con ${usan} ${this.art.um.toLowerCase()}(s) salen ${k} × ${d.nombre}` + (!d.sueltas && resto > 0 ? ` y sobran ${resto}, que pasan a piezas sueltas.` : '.');
+            const parte = !d.sueltas && !d.a_piezas && resto > 0;
+            const usan = d.sueltas ? k * d.por_paquete : parte ? Math.round(k * d.por_paquete / d.por_origen * 1000) / 1000 : n;
+            return `Con ${usan} ${this.art.um.toLowerCase()}(s) salen ${k} × ${d.nombre}` + (d.sueltas || resto <= 0 ? '.' : d.a_piezas ? ` y sobran ${resto}, que pasan a piezas sueltas.` : ` y quedan ${resto} sin empaquetar (no se descuentan).`);
         },
 
         limpiar() { this.art = null; this.accion = null; this.nota = ''; this.$nextTick(() => this.$refs.q.focus()); },
