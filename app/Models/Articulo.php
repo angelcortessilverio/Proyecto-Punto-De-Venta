@@ -20,6 +20,7 @@ class Articulo extends Modelo
         'cantidad_contenida' => 'decimal:3',
         'fecha_ultima_compra' => 'date',
         'activo' => 'boolean',
+        'solo_en_linea' => 'boolean',
     ];
 
     /** El stock ya queda en movimientos_inventario; no duplicarlo en bitácora. */
@@ -36,6 +37,19 @@ class Articulo extends Modelo
     public function unidadMedida(): BelongsTo
     {
         return $this->belongsTo(UnidadMedida::class);
+    }
+
+    /**
+     * Cuántas piezas de la unidad dada trae un artículo: 1 si él mismo es de esa unidad,
+     * lo anotado en «Contiene» si es de esa unidad, o null si no se sabe.
+     */
+    public function contenidoEn(int $unidadId): ?float
+    {
+        if ((int) $this->unidad_medida_id === $unidadId) {
+            return 1.0;
+        }
+
+        return (int) $this->contiene_unidad_id === $unidadId && $this->cantidad_contenida ? (float) $this->cantidad_contenida : null;
     }
 
     /** Unidad de medida de lo que trae dentro (dato informativo: la caja trae 12 «piezas»). */

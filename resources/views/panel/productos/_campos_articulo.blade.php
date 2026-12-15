@@ -46,6 +46,9 @@
     <label class="block text-sm">Stock mínimo
         <input name="stock_minimo" type="number" step="0.001" min="0" value="{{ $v($form, 'stock_minimo', $art->stock_minimo !== null ? +$art->stock_minimo : 0) }}">
     </label>
+    <label class="flex items-center gap-2 text-sm sm:col-span-2" title="No aparece ni se cobra en el mostrador; el cliente lo pide por la tienda en línea">
+        <input type="checkbox" name="solo_en_linea" value="1" class="!w-4" @checked(old('_form') === $form ? old('solo_en_linea') : $art->solo_en_linea)> 🌐 Solo en línea (no se vende en mostrador)
+    </label>
     <label class="block text-sm sm:col-span-2">Contiene (cuántas trae dentro)
         <select name="contiene_unidad_id" x-model="cont">
             <option value="">— Nada —</option>

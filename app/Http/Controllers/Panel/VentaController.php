@@ -39,7 +39,10 @@ class VentaController extends Controller
             ->whereHas('producto', fn ($p) => $p->where('activo', true));
 
         $exacto = (clone $base)->where('codigo_barras', $q)->first();
-        $lista = $exacto ? collect([$exacto]) : (clone $base)
+        if ($exacto && $exacto->solo_en_linea) {
+            return response()->json(['exacto' => false, 'resultados' => [], 'aviso' => "{$exacto->producto->nombre} solo se vende en línea."]);
+        }
+        $lista = $exacto ? collect([$exacto]) : (clone $base)->where('solo_en_linea', false)
             ->whereHas('producto', fn ($p) => $p->where('nombre', 'like', "%{$q}%"))
             ->limit(12)->get();
 

@@ -2,11 +2,26 @@
 @section('titulo', 'Vender')
 
 @section('contenido')
-<div x-data="mostrador()" x-init="enfocar()" @keydown.window.f2.prevent="abrirCobro()" @keydown.window.escape="cobrando ? cerrarCobro() : null"
+<div x-data="mostrador()" x-init="iniciar()" @keydown.window.f2.prevent="abrirCobro()" @keydown.window.f4.prevent="nuevaCuenta()" @keydown.window.escape="cobrando ? cerrarCobro() : null"
      class="grid gap-6 lg:grid-cols-3">
 
     {{-- Ticket --}}
     <div class="space-y-4 lg:col-span-2">
+        {{-- Cuentas abiertas: cobrar a otro cliente mientras uno espera --}}
+        <div class="flex flex-wrap items-center gap-2">
+            <template x-for="(c, i) in cuentas" :key="c.id">
+                <button type="button" @click="cambiar(c.id)" :disabled="cobrando"
+                        :class="c.id === activa ? 'border-pink-600 bg-pink-600 text-white' : 'border-stone-200 bg-white hover:border-pink-300'"
+                        class="rounded-lg border-2 px-3 py-1.5 text-left text-sm">
+                    <span class="font-semibold" x-text="nombreCuenta(c)"></span>
+                    <span class="ml-1 opacity-75" x-show="c.renglones.length" x-text="dinero(totalDe(c))"></span>
+                </button>
+            </template>
+            <button type="button" @click="nuevaCuenta()" x-show="renglones.length" :disabled="cobrando"
+                    class="rounded-lg border-2 border-dashed border-pink-300 px-3 py-1.5 text-sm font-medium text-pink-700 hover:bg-pink-50">⏸ Dejar en espera y atender otro (F4)</button>
+            <input x-show="cuentas.length > 1 || renglones.length" x-model="actual.referencia" maxlength="30" placeholder="Nombre o seña del cliente (opcional)"
+                   @keydown.enter.prevent="enfocar()" class="!mt-0 ml-auto !w-64 text-sm">
+        </div>
         <div class="relative rounded-xl bg-white p-4 shadow-sm">
             <input x-ref="codigo" x-model="codigo" @keydown.enter.prevent="buscar()" @keydown.down.prevent="sel = Math.min(sel + 1, opciones.length - 1)"
                    @keydown.up.prevent="sel = Math.max(sel - 1, 0)" autocomplete="off" :disabled="cobrando"
@@ -62,7 +77,7 @@
             <div class="mt-1 text-sm text-stone-400"><span x-text="piezas"></span> artículos</div>
             <button type="button" @click="abrirCobro()" :disabled="!renglones.length"
                     class="mt-5 w-full rounded-lg bg-pink-600 py-3 text-lg font-medium hover:bg-pink-500">Cobrar (F2)</button>
-            <button type="button" @click="if (confirm('¿Vaciar el ticket?')) { renglones = []; enfocar(); }" x-show="renglones.length"
+            <button type="button" @click="if (confirm('¿Vaciar el ticket?')) cerrarCuenta()" x-show="renglones.length"
                     class="mt-2 w-full rounded-lg py-2 text-sm text-stone-400 hover:text-white">Vaciar ticket</button>
         </div>
 
@@ -116,8 +131,65 @@ function mostrador() {
 
     return {
         codigo: '', opciones: [], sel: 0, aviso: '',
-        renglones: [], cobrando: false, metodo: 'efectivo', recibido: 0,
+        cuentas: [{ id: 1, referencia: '', renglones: [] }], activa: 1, cobrando: false, metodo: 'efectivo', recibido: 0,
         error: '', enviando: false, ultima: null,
+
+        // Cada cliente atendido tiene su cuenta; «renglones» es siempre la que está en pantalla.
+        get actual() { return this.cuentas.find(c => c.id === this.activa) || this.cuentas[0]; },
+        get renglones() { return this.actual.renglones; },
+        set renglones(v) { this.actual.renglones = v; },
+
+        // Las cuentas en espera se guardan en esta PC, para no perderlas si se recarga la página o se cambia de sección.
+        iniciar() {
+            const clave = @js('mostrador-cuentas-'.(auth()->user()->sucursal_id ?? 0));
+            try {
+                const g = JSON.parse(localStorage.getItem(clave));
+                if (g?.cuentas?.length) { this.cuentas = g.cuentas; this.activa = g.activa; this.actualizar(); }
+            } catch (e) {}
+            const guardar = () => localStorage.setItem(clave, JSON.stringify({ cuentas: this.cuentas, activa: this.activa }));
+            this.$watch('cuentas', guardar);
+            this.$watch('activa', guardar);
+            this.enfocar();
+        },
+        nombreCuenta(c) { return c.referencia?.trim() || `Cliente ${c.id}`; },
+        totalDe(c) { return Math.round(c.renglones.reduce((s, r) => s + this.linea(r), 0) * 100) / 100; },
+        // Espera a que terminen los escaneos pendientes para que no caigan en la cuenta equivocada.
+        cambiar(id) { this.cola = this.cola.then(() => this.ir(id)); },
+        nuevaCuenta() {
+            if (this.cobrando) return;
+            this.cola = this.cola.then(() => {
+                if (!this.renglones.length) return;
+                const vacia = this.cuentas.find(c => !c.renglones.length);
+                if (vacia) return this.ir(vacia.id);
+                const id = Math.max(...this.cuentas.map(c => c.id)) + 1;
+                this.cuentas.push({ id, referencia: '', renglones: [] });
+                this.ir(id);
+            });
+        },
+        ir(id) {
+            // Una cuenta vacía que se abandona no se queda ocupando lugar.
+            const dejo = this.actual;
+            this.activa = id;
+            if (dejo.id !== id && !dejo.renglones.length) this.cuentas = this.cuentas.filter(c => c.id !== dejo.id);
+            this.opciones = []; this.aviso = ''; this.ultima = null;
+            this.actualizar();
+            this.enfocar();
+        },
+        cerrarCuenta() {
+            if (this.cuentas.length === 1) { this.cuentas = [{ id: 1, referencia: '', renglones: [] }]; this.activa = 1; }
+            else { this.cuentas = this.cuentas.filter(c => c.id !== this.activa); this.activa = this.cuentas[0].id; this.actualizar(); }
+            this.enfocar();
+        },
+        // Precios y existencias pudieron cambiar mientras la cuenta esperaba.
+        async actualizar() {
+            for (const r of this.renglones) {
+                try {
+                    const d = await (await fetch(@js(route('panel.venta.buscar')) + '?q=' + encodeURIComponent(r.codigo), { headers: { Accept: 'application/json' } })).json();
+                    const nuevo = d.resultados?.find(x => x.id === r.id);
+                    if (nuevo) Object.assign(r, nuevo);
+                } catch (e) {}
+            }
+        },
 
         // Precio unitario con mayoreo: el escalón más alto alcanzado por la cantidad.
         pu(r) { let p = r.precio; for (const [desde, precio] of (r.mayoreo || [])) if (Number(r.cantidad) >= desde) p = Math.min(p, precio); return p; },
@@ -161,7 +233,7 @@ function mostrador() {
             const r = await fetch(@js(route('panel.venta.buscar')) + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } });
             const datos = await r.json();
             if (datos.exacto || datos.resultados.length === 1) return this.agregar(datos.resultados[0]);
-            if (!datos.resultados.length) { this.aviso = `No se encontró "${q}".`; return; }
+            if (!datos.resultados.length) { this.aviso = datos.aviso || `No se encontró "${q}".`; return; }
             this.opciones = datos.resultados; this.sel = 0;
             this.aviso = 'Elige con ↑ ↓ y Enter, o haz clic.';
         },
@@ -199,7 +271,7 @@ function mostrador() {
                 const datos = await r.json();
                 if (!r.ok) { this.error = datos.message || 'No se pudo cobrar.'; return; }
                 this.ultima = datos;
-                this.renglones = [];
+                this.cerrarCuenta();
                 this.cerrarCobro();
             } catch (e) {
                 this.error = 'Error de conexión. Intenta de nuevo.';

@@ -117,7 +117,7 @@
             @forelse ($producto->articulos as $a)
             <tbody x-data="{ editando: {{ old('_form') === 'a'.$a->id || old('_form') === 'm'.$a->id || session('abrir') == $a->id ? 'true' : 'false' }} }" class="border-t border-stone-100">
                 <tr class="[&>td]:px-3 {{ $a->activo ? '' : 'text-stone-400 line-through' }}">
-                    <td class="py-2 font-medium">{{ $a->unidadMedida->nombre }}</td>
+                    <td class="py-2 font-medium">{{ $a->unidadMedida->nombre }}@if ($a->solo_en_linea) <span class="block text-[11px] font-normal text-blue-700">🌐 solo en línea{{ $producto->visible_tienda ? '' : ' (¡el producto no está visible en la tienda!)' }}</span>@endif</td>
                     <td class="font-mono text-xs">{{ $a->codigo_barras }}</td>
                     <td class="text-right">${{ number_format($a->precio, 2) }}
                         @foreach ($a->preciosMayoreo as $m)

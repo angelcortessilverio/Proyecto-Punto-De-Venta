@@ -22,7 +22,7 @@
         ['panel.ventas.index', 'Ventas del día', 1, 'panel.ventas.*'],
         ['panel.caja', 'Caja y corte', 1, 'panel.caja*'],
         ['panel.entrada', 'Entrada de mercancía', 1, 'panel.entrada*'],
-        ['panel.inventario.ajustes', 'Ajustes y desempacar', 1, 'panel.inventario.*'],
+        ['panel.inventario.ajustes', 'Ajustes y empaques', 1, 'panel.inventario.*'],
         ['panel.etiquetas', 'Etiquetas', 1, 'panel.etiquetas*'],
         ['panel.movimientos', 'Movimientos', 2, 'panel.movimientos'],
         ['panel.reportes', 'Reportes', 3, 'panel.reportes*'],

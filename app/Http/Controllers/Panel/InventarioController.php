@@ -49,7 +49,8 @@ class InventarioController extends Controller
             // Escaneo: el artículo se identifica por su código; manual: por id (solo dueño+).
             'codigo' => ['required_if:metodo,escaneo', 'nullable', 'string', 'max:50'],
             'articulo_id' => ['required_if:metodo,manual', 'nullable', 'exists:articulos,id'],
-            'accion' => ['required', Rule::in(['desempacar', 'conteo', 'merma'])],
+            'accion' => ['required', Rule::in(['desempacar', 'empaquetar', 'conteo', 'merma'])],
+            'destino_id' => ['required_if:accion,empaquetar', 'nullable', 'exists:articulos,id'],
             'cantidad' => ['required', 'numeric', 'min:0', 'max:100000'],
             'nota' => ['nullable', 'string', 'max:200'],
         ], ['metodo.in' => 'Tu rol solo puede ajustar inventario escaneando el código de barras.']);
@@ -68,6 +69,11 @@ class InventarioController extends Controller
                     [, $entrada] = $inventario->desempacar($a, $cant, $datos['metodo']);
 
                     return "Se abrieron {$cant}; entraron ".(+$entrada->cantidad).' al stock.';
+                })(),
+                'empaquetar' => (function () use ($inventario, $a, $cant, $datos) {
+                    $res = $inventario->empaquetar($a, $cant, Articulo::findOrFail($datos['destino_id']), $datos['metodo']);
+
+                    return "Se armaron {$res['paquetes']} paquete(s) usando ".(+$res['usado']).'.'.($res['sobrante'] > 0 ? ' Sobraron '.(+$res['sobrante']).' que quedaron como piezas.' : '');
                 })(),
                 'conteo' => ($m = $inventario->ajustarConteo($a, $cant, $datos['metodo'], $datos['nota'] ?? null))
                     ? 'Stock ajustado: '.($m->cantidad > 0 ? '+' : '').(+$m->cantidad).", ahora hay {$cant}."
@@ -112,6 +118,14 @@ class InventarioController extends Controller
 
     private function json(Articulo $a): array
     {
+        $empaquetables = app(Inventario::class)->empaquetables($a)->map(fn (Articulo $d) => [
+            'id' => $d->id,
+            'nombre' => $d->unidadMedida->nombre.' de '.$d->contenidoTexto(),
+            'por_paquete' => (float) $d->cantidad_contenida,
+            'por_origen' => $a->contenidoEn((int) $d->contiene_unidad_id),
+            'sueltas' => (int) $a->unidad_medida_id === (int) $d->contiene_unidad_id,
+        ])->values();
+
         return [
             'id' => $a->id,
             'codigo' => $a->codigo_barras,
@@ -123,6 +137,7 @@ class InventarioController extends Controller
             'contiene' => $a->contiene
                 ? (+$a->cantidad_contenida).' '.$a->contiene->unidadMedida->nombre.(+$a->cantidad_contenida == 1 ? '' : 's')
                 : null,
+            'empaquetables' => $empaquetables,
         ];
     }
 }

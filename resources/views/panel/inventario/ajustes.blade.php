@@ -1,5 +1,5 @@
 @extends('layouts.panel')
-@section('titulo', 'Ajustes y desempacar')
+@section('titulo', 'Ajustes, desempacar y empaquetar')
 
 @section('contenido')
 <div x-data="ajustes()" x-init="$refs.q.focus()" class="mx-auto max-w-3xl space-y-4">
@@ -43,6 +43,8 @@
             <div class="flex flex-wrap gap-2">
                 <button type="button" x-show="art.contiene" @click="accion = 'desempacar'; cantidad = 1"
                         :class="accion === 'desempacar' ? 'border-pink-600 bg-pink-50' : ''" class="rounded-lg border-2 px-4 py-2 text-sm">📦 Desempacar</button>
+                <button type="button" x-show="art.empaquetables.length" @click="accion = 'empaquetar'; destino = art.empaquetables[0].id; cantidad = 1"
+                        :class="accion === 'empaquetar' ? 'border-pink-600 bg-pink-50' : ''" class="rounded-lg border-2 px-4 py-2 text-sm">🎁 Empaquetar</button>
                 <button type="button" @click="accion = 'conteo'; cantidad = art.stock"
                         :class="accion === 'conteo' ? 'border-pink-600 bg-pink-50' : ''" class="rounded-lg border-2 px-4 py-2 text-sm">🔢 Conteo físico</button>
                 <button type="button" @click="accion = 'merma'; cantidad = 1"
@@ -51,13 +53,21 @@
 
             <form x-show="accion" @submit.prevent="aplicar()" class="space-y-3 border-t pt-4">
                 <p class="text-sm text-stone-600" x-show="accion === 'desempacar'">Cada uno contiene <b x-text="art.contiene"></b>. ¿Cuántos abres?</p>
+                <div x-show="accion === 'empaquetar'" class="space-y-2">
+                    <label class="block text-sm">Armar
+                        <select x-model.number="destino">
+                            <template x-for="d in art.empaquetables" :key="d.id"><option :value="d.id" x-text="d.nombre"></option></template>
+                        </select>
+                    </label>
+                    <p class="text-sm text-stone-600" x-text="empaqueTexto()"></p>
+                </div>
                 <p class="text-sm text-stone-600" x-show="accion === 'conteo'">Escribe cuántos contaste físicamente; el sistema ajusta la diferencia.</p>
                 <p class="text-sm text-stone-600" x-show="accion === 'merma'">¿Cuántos se dan de baja?</p>
                 <div class="grid gap-3 sm:grid-cols-3">
-                    <label class="block text-sm">Cantidad
+                    <label class="block text-sm"><span x-text="accion === 'empaquetar' ? '¿Cuántos se usan?' : 'Cantidad'"></span>
                         <input x-ref="cant" x-model.number="cantidad" type="number" step="0.001" min="0" required class="text-xl">
                     </label>
-                    <label class="block text-sm sm:col-span-2" x-show="accion !== 'desempacar'">Motivo / nota
+                    <label class="block text-sm sm:col-span-2" x-show="accion !== 'desempacar' && accion !== 'empaquetar'">Motivo / nota
                         <input x-model="nota" maxlength="200" placeholder="Ej. se rompió la bolsa">
                     </label>
                 </div>
@@ -77,7 +87,16 @@ function ajustes() {
     const token = document.querySelector('meta[name=csrf-token]').content;
     return {
         q: '', opciones: [], art: null, metodo: 'escaneo', codigo: null,
-        accion: null, cantidad: 1, nota: '', msg: '', err: false, enviando: false,
+        accion: null, cantidad: 1, destino: null, nota: '', msg: '', err: false, enviando: false,
+
+        empaqueTexto() {
+            const d = this.art?.empaquetables.find(x => x.id === this.destino); const n = Number(this.cantidad) || 0;
+            if (!d || !n) return '';
+            const total = n * d.por_origen, k = Math.floor(total / d.por_paquete + 1e-9), resto = Math.round((total - k * d.por_paquete) * 1000) / 1000;
+            if (k < 1) return `No alcanza: hacen falta ${d.por_paquete}.`;
+            const usan = d.sueltas ? k * d.por_paquete : n;
+            return `Con ${usan} ${this.art.um.toLowerCase()}(s) salen ${k} × ${d.nombre}` + (!d.sueltas && resto > 0 ? ` y sobran ${resto}, que pasan a piezas sueltas.` : '.');
+        },
 
         limpiar() { this.art = null; this.accion = null; this.nota = ''; this.$nextTick(() => this.$refs.q.focus()); },
 
@@ -108,7 +127,7 @@ function ajustes() {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
                     body: JSON.stringify({ metodo: this.metodo, codigo: this.codigo, articulo_id: this.art.id,
-                                           accion: this.accion, cantidad: this.cantidad, nota: this.nota }),
+                                           accion: this.accion, cantidad: this.cantidad, destino_id: this.destino, nota: this.nota }),
                 });
                 const d = await r.json();
                 this.err = !r.ok;

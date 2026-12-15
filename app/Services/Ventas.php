@@ -43,6 +43,9 @@ class Ventas
             $detalles = [];
             foreach ($cantidades as $id => $cant) {
                 $a = $articulos[$id] ?? throw new InvalidArgumentException('Artículo no encontrado.');
+                if ($a->solo_en_linea) {
+                    throw new InvalidArgumentException("{$a->producto->nombre} solo se vende en línea.");
+                }
                 if ($cant <= 0) {
                     throw new InvalidArgumentException("Cantidad inválida para {$a->producto->nombre}.");
                 }

@@ -3,7 +3,7 @@
 
 @php
     $tipos = ['entrada' => 'Entrada', 'venta' => 'Venta', 'ajuste' => 'Ajuste', 'merma' => 'Merma',
-              'desempaque_salida' => 'Desempaque (sale)', 'desempaque_entrada' => 'Desempaque (entra)', 'cancelacion' => 'Cancelación'];
+              'desempaque_salida' => 'Desempaque (sale)', 'desempaque_entrada' => 'Desempaque (entra)', 'empaque_salida' => 'Empaque (sale)', 'empaque_entrada' => 'Empaque (entra)', 'cancelacion' => 'Cancelación'];
 @endphp
 
 @section('contenido')
