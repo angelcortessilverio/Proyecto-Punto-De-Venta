@@ -49,13 +49,21 @@
                             <td><div class="flex items-center gap-3">
                                 <img x-show="r.imagen" :src="r.imagen" :alt="r.nombre" class="h-14 w-14 shrink-0 rounded-lg border border-stone-200 bg-white object-contain">
                                 <div x-show="!r.imagen" class="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-2xl text-stone-300">🍬</div>
-                                <div><b x-text="r.nombre"></b> <span class="text-stone-500" x-text="r.um"></span></div></div>
+                                <div><b x-text="r.nombre"></b> <span class="text-stone-500" x-text="r.um"></span>
+                                    <div x-show="r.a_granel" class="mt-1 flex flex-wrap items-center gap-1 text-xs">
+                                        <template x-for="[t, v] in [['¼', 0.25], ['½', 0.5], ['¾', 0.75], ['1', 1]]" :key="t">
+                                            <button type="button" class="rounded border px-2 py-0.5 hover:bg-pink-50" @click="r.monto = null; r.cantidad = v" x-text="t"></button>
+                                        </template>
+                                        <span class="text-stone-500">o por $</span>
+                                        <input type="number" min="0" step="any" :value="r.monto ?? ''" @input="porMonto(r, $event.target.value)" placeholder="monto" class="!mt-0 !w-20 !px-1 text-center">
+                                    </div>
+                                    <div x-show="r.a_granel" class="mt-1 text-xs font-semibold text-pink-700">Entregar: <span x-text="entrega(r)"></span></div></div></div>
                                 <div x-show="r.cantidad > r.disponible" class="text-xs text-red-600">Solo hay <span x-text="r.disponible"></span> disponibles</div></td>
                             <td>
                                 <div class="flex items-center justify-center gap-1">
-                                    <button type="button" class="h-8 w-8 rounded border" @click="r.cantidad > 1 ? r.cantidad-- : quitar(i)">−</button>
-                                    <input type="number" min="0.001" step="any" x-model.number="r.cantidad" class="!mt-0 w-16 !px-1 text-center">
-                                    <button type="button" class="h-8 w-8 rounded border" @click="r.cantidad++">+</button>
+                                    <button type="button" class="h-8 w-8 rounded border" @click="r.monto = null; r.cantidad > 1 ? r.cantidad-- : quitar(i)">−</button>
+                                    <input type="number" min="0.001" step="any" x-model.number="r.cantidad" @input="r.monto = null" class="!mt-0 w-16 !px-1 text-center">
+                                    <button type="button" class="h-8 w-8 rounded border" @click="r.monto = null; r.cantidad++">+</button>
                                 </div>
                             </td>
                             <td class="text-right"><span x-text="dinero(pu(r))"></span><div x-show="pu(r) < r.precio" class="text-xs text-green-700">mayoreo</div><div x-show="hayOferta(r)" class="text-xs font-medium text-green-700" x-text="ofertaTexto(r)"></div><div x-show="r.promo" class="text-xs text-pink-700" x-text="r.promo"></div><div x-show="r.precio < r.precio_normal" class="text-xs text-stone-400 line-through" x-text="dinero(r.precio_normal)"></div></td>
@@ -195,11 +203,23 @@ function mostrador() {
         pu(r) { let p = r.precio; for (const [desde, precio] of (r.mayoreo || [])) if (Number(r.cantidad) >= desde) p = Math.min(p, precio); return p; },
         // Total del renglón con ofertas «N por $X»: por cada grupo completo de N se cobra el paquete y las que sobran a precio unitario.
         linea(r) {
+            if (r.monto > 0) return Number(r.monto);
             const q = Number(r.cantidad) || 0, u = this.pu(r); let t = u * q;
             for (const [n, p] of (r.paquetes || [])) if (q >= n) { const k = Math.floor(q / n + 1e-9); t = Math.min(t, k * p + (q - k * n) * u); }
             return Math.round(t * 100) / 100;
         },
-        hayOferta(r) { return this.linea(r) < Math.round(this.pu(r) * (Number(r.cantidad) || 0) * 100) / 100 - 0.001; },
+        // A granel: «$10 de producto» → cuánto se entrega; el cobro queda exactamente en el monto.
+        porMonto(r, v) {
+            v = Number(v);
+            if (!(v > 0)) { r.monto = null; return; }
+            r.monto = v;
+            r.cantidad = Math.round(v / r.precio * 1000) / 1000;
+        },
+        entrega(r) {
+            const q = Number(r.cantidad) || 0;
+            return r.contenido ? `${Math.round(q * r.contenido.n * 10) / 10} ${r.contenido.u}` : `${q}`;
+        },
+        hayOferta(r) { if (r.monto > 0) return false; return this.linea(r) < Math.round(this.pu(r) * (Number(r.cantidad) || 0) * 100) / 100 - 0.001; },
         ofertaTexto(r) { const q = Number(r.cantidad) || 0; const o = (r.paquetes || []).filter(([n]) => q >= n).sort((a, b) => b[0] - a[0])[0]; return o ? `Oferta ${o[0]} por $${o[1]}` : 'Oferta'; },
         get total() { return Math.round(this.renglones.reduce((s, r) => s + this.linea(r), 0) * 100) / 100; },
         get piezas() { return this.renglones.reduce((s, r) => s + Number(r.cantidad), 0); },
@@ -240,7 +260,7 @@ function mostrador() {
 
         agregar(o) {
             const r = this.renglones.find(x => x.id === o.id);
-            if (r) { r.cantidad++; r.disponible = o.disponible; }
+            if (r) { r.monto = null; r.cantidad++; r.disponible = o.disponible; }
             else this.renglones.push({ ...o, cantidad: 1 });
             this.aviso = (r?.cantidad ?? 1) > o.disponible ? `Ojo: de ${o.nombre} solo hay ${o.disponible} disponibles.` : '';
             this.opciones = []; this.ultima = null;
@@ -263,7 +283,7 @@ function mostrador() {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
                     body: JSON.stringify({
-                        renglones: this.renglones.map(x => ({ articulo_id: x.id, cantidad: x.cantidad })),
+                        renglones: this.renglones.map(x => ({ articulo_id: x.id, cantidad: x.cantidad, monto: x.monto > 0 ? x.monto : null })),
                         metodo_pago: this.metodo,
                         recibido: this.metodo === 'efectivo' ? this.recibido : null,
                     }),

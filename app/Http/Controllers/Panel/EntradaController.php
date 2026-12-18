@@ -36,6 +36,17 @@ class EntradaController extends Controller
             ->first();
 
         if (! $articulo) {
+            // Sin código exacto: el dueño puede buscar por nombre (quien solo escanea, no).
+            $q = trim($request->input('codigo'));
+            if ($request->user()->tieneNivel(Rol::DUENO) && mb_strlen($q) >= 2) {
+                $lista = Articulo::with(['producto', 'unidadMedida'])
+                    ->whereHas('producto', fn ($p) => $p->where('nombre', 'like', "%{$q}%"))
+                    ->orderBy('producto_id')->limit(15)->get();
+                if ($lista->isNotEmpty()) {
+                    return response()->json(['encontrado' => false, 'resultados' => $lista->map(fn ($a) => $this->articulo($a))->values()]);
+                }
+            }
+
             return response()->json(['encontrado' => false], 404);
         }
 
@@ -48,10 +59,13 @@ class EntradaController extends Controller
             'articulo_id' => ['required', 'exists:articulos,id'],
             'cantidad' => ['required', 'numeric', 'gt:0', 'max:100000'],
             'costo_unitario' => ['nullable', 'numeric', 'min:0'],
+            'manual' => ['nullable', 'boolean'],
         ]);
+        // «Manual» (elegido por nombre, sin escanear) solo lo registra el dueño; para los demás siempre es escaneo.
+        $metodo = $request->boolean('manual') && $request->user()->tieneNivel(Rol::DUENO) ? 'manual' : 'escaneo';
 
         try {
-            $mov = $inventario->mover($datos['articulo_id'], Inventario::ENTRADA, (float) $datos['cantidad'], 'escaneo', [
+            $mov = $inventario->mover($datos['articulo_id'], Inventario::ENTRADA, (float) $datos['cantidad'], $metodo, [
                 'costo_unitario' => $datos['costo_unitario'] ?? null,
             ]);
         } catch (InvalidArgumentException $e) {

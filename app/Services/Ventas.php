@@ -27,21 +27,31 @@ class Ventas
         }
 
         // Junta renglones repetidos del mismo artículo.
+        // Los renglones «por monto» ($10 de un producto a granel) van aparte: su subtotal es exactamente el monto.
         $cantidades = [];
+        $montos = [];
         foreach ($renglones as $r) {
-            $cantidades[(int) $r['articulo_id']] = ($cantidades[(int) $r['articulo_id']] ?? 0) + (float) $r['cantidad'];
+            $id = (int) $r['articulo_id'];
+            if (! empty($r['monto']) && (float) $r['monto'] > 0) {
+                $montos[] = [$id, round((float) $r['monto'], 2)];
+
+                continue;
+            }
+            $cantidades[$id] = ($cantidades[$id] ?? 0) + (float) $r['cantidad'];
         }
-        if (! $cantidades) {
+        if (! $cantidades && ! $montos) {
             throw new InvalidArgumentException('El ticket está vacío.');
         }
 
-        return DB::transaction(function () use ($cantidades, $metodo, $recibido, $corte) {
-            $articulos = Articulo::with(['producto', 'preciosMayoreo', 'promocionVigente'])->whereIn('id', array_keys($cantidades))
+        return DB::transaction(function () use ($cantidades, $montos, $metodo, $recibido, $corte) {
+            $articulos = Articulo::with(['producto', 'preciosMayoreo', 'promocionVigente'])->whereIn('id', array_unique(array_merge(array_keys($cantidades), array_column($montos, 0))))
                 ->lockForUpdate()->get()->keyBy('id');
 
             $total = 0;
             $detalles = [];
+            $usado = [];
             foreach ($cantidades as $id => $cant) {
+                $usado[$id] = $cant;
                 $a = $articulos[$id] ?? throw new InvalidArgumentException('Artículo no encontrado.');
                 if ($a->solo_en_linea) {
                     throw new InvalidArgumentException("{$a->producto->nombre} solo se vende en línea.");
@@ -58,6 +68,22 @@ class Ventas
                 $precio = $a->precioEfectivo($cant);
                 $total += $subtotal;
                 $detalles[] = ['articulo_id' => $id, 'cantidad' => $cant, 'precio_unitario' => $precio, 'costo_unitario' => $a->costo, 'subtotal' => $subtotal];
+            }
+            foreach ($montos as [$id, $monto]) {
+                $a = $articulos[$id] ?? throw new InvalidArgumentException('Artículo no encontrado.');
+                if ($a->solo_en_linea) {
+                    throw new InvalidArgumentException("{$a->producto->nombre} solo se vende en línea.");
+                }
+                if (! $a->a_granel || $a->precioVigente() <= 0) {
+                    throw new InvalidArgumentException("{$a->producto->nombre} no se vende por monto.");
+                }
+                $cant = round($monto / $a->precioVigente(), 3);
+                $usado[$id] = ($usado[$id] ?? 0) + $cant;
+                if ($cant <= 0 || $usado[$id] > $a->stock_disponible) {
+                    throw new InvalidArgumentException("No alcanza {$a->producto->nombre}: hay {$a->stock_disponible} disponibles.");
+                }
+                $total += $monto;
+                $detalles[] = ['articulo_id' => $id, 'cantidad' => $cant, 'precio_unitario' => $a->precioVigente(), 'costo_unitario' => $a->costo, 'subtotal' => $monto];
             }
             $total = round($total, 2);
 

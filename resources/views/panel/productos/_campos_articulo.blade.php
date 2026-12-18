@@ -49,6 +49,9 @@
     <label class="flex items-center gap-2 text-sm sm:col-span-2" title="No aparece ni se cobra en el mostrador; el cliente lo pide por la tienda en línea">
         <input type="checkbox" name="solo_en_linea" value="1" class="!w-4" @checked(old('_form') === $form ? old('solo_en_linea') : $art->solo_en_linea)> 🌐 Solo en línea (no se vende en mostrador)
     </label>
+    <label class="flex items-center gap-2 text-sm sm:col-span-2" title="En el mostrador se vende por ¼, ½, 1… o por monto ($10 de producto) y se calcula cuánto entregar">
+        <input type="checkbox" name="a_granel" value="1" class="!w-4" @checked(old('_form') === $form ? old('a_granel') : $art->a_granel)> ⚖ A granel (se vende por peso o por monto)
+    </label>
     <label class="block text-sm sm:col-span-2">Contiene (cuántas trae dentro)
         <select name="contiene_unidad_id" x-model="cont">
             <option value="">— Nada —</option>

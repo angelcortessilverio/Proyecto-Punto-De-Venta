@@ -78,6 +78,7 @@ class ArticuloController extends Controller
             'contiene_unidad_id' => ['nullable', Rule::requiredIf(fn () => filled($request->input('cantidad_contenida')) && blank($request->input('contiene_articulo_id')))],
             'desempacable' => ['nullable', 'boolean'],
             'solo_en_linea' => ['nullable', 'boolean'],
+            'a_granel' => ['nullable', 'boolean'],
             'contiene_nueva_nombre' => ['nullable', 'required_if:contiene_unidad_id,__nueva', 'string', 'max:50'],
             'contiene_nueva_abreviatura' => ['nullable', 'required_if:contiene_unidad_id,__nueva', 'string', 'max:10'],
             'contiene_articulo_id' => ['nullable', Rule::exists('articulos', 'id')->where('producto_id', $producto->id),
@@ -107,6 +108,7 @@ class ArticuloController extends Controller
         $datos['stock_minimo'] = $datos['stock_minimo'] ?? 0;
         $datos['activo'] = $articulo ? $request->boolean('activo') : true;
         $datos['solo_en_linea'] = $request->boolean('solo_en_linea');
+        $datos['a_granel'] = $request->boolean('a_granel');
 
         // «Contiene» es un dato informativo (la caja trae 12 piezas): unidad + cantidad, sin exigir el artículo de esa unidad.
         // «Se puede desempacar» (opcional) además lo enlaza con el artículo de esa unidad (si no existe, se crea) para poder abrir cajas.

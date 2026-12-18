@@ -60,6 +60,9 @@ class VentaController extends Controller
                 'mayoreo' => $a->mayoreoJson(),
                 'paquetes' => $a->paquetesJson(),
                 'disponible' => $a->stock_disponible,
+                'a_granel' => (bool) $a->a_granel,
+                'contenido' => $a->a_granel && $a->cantidad_contenida && $a->unidadContenidaNombre()
+                    ? ['n' => (float) $a->cantidad_contenida, 'u' => $a->unidadContenidaNombre()] : null,
             ])->values(),
         ]);
     }
@@ -70,6 +73,7 @@ class VentaController extends Controller
             'renglones' => ['required', 'array', 'min:1'],
             'renglones.*.articulo_id' => ['required', 'integer'],
             'renglones.*.cantidad' => ['required', 'numeric', 'gt:0'],
+            'renglones.*.monto' => ['nullable', 'numeric', 'gt:0', 'max:100000'],
             'metodo_pago' => ['required', Rule::in(['efectivo', 'tarjeta', 'transferencia'])],
             'recibido' => ['nullable', 'numeric', 'min:0'],
         ]);

@@ -21,6 +21,7 @@ class Articulo extends Modelo
         'fecha_ultima_compra' => 'date',
         'activo' => 'boolean',
         'solo_en_linea' => 'boolean',
+        'a_granel' => 'boolean',
     ];
 
     /** El stock ya queda en movimientos_inventario; no duplicarlo en bitácora. */
@@ -64,6 +65,14 @@ class Articulo extends Modelo
         return $this->unidadContenida?->nombre ?? $this->contiene?->unidadMedida?->nombre;
     }
 
+    /** Nombre en minúsculas de lo que contiene («gramos»), para mostrar cuánto entregar. */
+    public function unidadContenidaNombre(): ?string
+    {
+        $n = $this->nombreContenido();
+
+        return $n ? mb_strtolower($n) : null;
+    }
+
     /** "12 Piezas" (con mayúscula) para tablas; null si no se registró qué contiene. */
     public function contenidoLista(): ?string
     {
@@ -73,7 +82,7 @@ class Articulo extends Modelo
         }
         $n = +$this->cantidad_contenida;
 
-        return $n.' '.$nombre.($n == 1 ? '' : 's');
+        return $n.' '.$nombre.($n == 1 || str_ends_with(mb_strtolower($nombre), 's') ? '' : 's');
     }
 
     /** Artículo que viene dentro (ej. la caja contiene 12 piezas de ese artículo), para poder desempacar. */
@@ -178,7 +187,7 @@ class Articulo extends Modelo
         $n = +$this->cantidad_contenida;
         $um = mb_strtolower($this->nombreContenido());
 
-        return $n.' '.$um.($n == 1 ? '' : 's');
+        return $n.' '.$um.($n == 1 || str_ends_with($um, 's') ? '' : 's');
     }
 
     /** Precio por unidad contenida (ej. lo que sale cada pieza de la caja). */

@@ -6,7 +6,7 @@
     <div class="space-y-4 lg:col-span-3">
         <div class="rounded-xl bg-white p-5 shadow-sm">
             <label class="block">
-                <span class="text-sm font-medium">Escanea el código de barras</span>
+                <span class="text-sm font-medium">{{ $puedeCrear ? 'Escanea el código o escribe el nombre del producto' : 'Escanea el código de barras' }}</span>
                 <input x-ref="codigo" x-model="codigo" @keydown.enter.prevent="buscar()" autocomplete="off"
                        class="mt-1 w-full rounded-lg border-2 border-pink-400 px-4 py-3 font-mono text-2xl focus:border-pink-600"
                        placeholder="Esperando escaneo…">
@@ -15,6 +15,15 @@
                 <input type="checkbox" x-model="rapido"> Modo rápido: cada escaneo suma 1 sin preguntar cantidad
             </label>
         </div>
+
+        <ul x-show="opciones.length" x-cloak class="divide-y rounded-xl border bg-white shadow-sm">
+            <template x-for="o in opciones" :key="o.id">
+                <li @click="elegir(o)" class="flex cursor-pointer justify-between gap-3 px-4 py-2 hover:bg-pink-50">
+                    <span><b x-text="o.nombre"></b> <span class="text-stone-500" x-text="o.um"></span></span>
+                    <span class="text-sm text-stone-500">stock <span x-text="o.stock"></span></span>
+                </li>
+            </template>
+        </ul>
 
         <template x-if="mensaje">
             <div class="rounded-lg px-4 py-3" :class="error ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800'">
@@ -76,7 +85,7 @@ function entrada(recientes, urlCrear) {
 
     return {
         recientes, urlCrear,
-        codigo: '', articulo: null, cantidad: 1, costo: null,
+        codigo: '', articulo: null, cantidad: 1, costo: null, opciones: [], manual: false,
         rapido: localStorage.getItem('entradaRapida') === '1',
         mensaje: '', error: false, noEncontrado: null, enviando: false,
 
@@ -96,7 +105,7 @@ function entrada(recientes, urlCrear) {
         },
 
         async procesar(codigo) {
-            this.noEncontrado = null;
+            this.noEncontrado = null; this.opciones = []; this.manual = false;
             const r = await post(@js(route('panel.entrada.buscar')), { codigo });
             if (r.status === 404) {
                 this.articulo = null;
@@ -106,7 +115,18 @@ function entrada(recientes, urlCrear) {
                 return this.enfocar();
             }
             if (!r.ok) return this.avisar('No se pudo buscar el código.', true);
-            const { articulo } = await r.json();
+            const datos = await r.json();
+            if (datos.resultados) {
+                this.articulo = null; this.opciones = datos.resultados; this.mensaje = '';
+                return;
+            }
+            this.preparar(datos.articulo);
+        },
+
+        // Elegido de la lista de coincidencias por nombre.
+        elegir(articulo) { this.opciones = []; this.manual = true; this.preparar(articulo); },
+
+        preparar(articulo) {
             if (!articulo.activo) this.avisar(`${articulo.nombre} está desactivado; la entrada se registrará de todos modos.`, true);
             else this.mensaje = '';
             this.articulo = articulo;
@@ -125,6 +145,7 @@ function entrada(recientes, urlCrear) {
                     articulo_id: this.articulo.id,
                     cantidad: this.rapido ? 1 : this.cantidad,
                     costo_unitario: this.rapido ? null : this.costo,
+                    manual: this.manual,
                 });
                 const datos = await r.json();
                 if (!r.ok) return this.avisar(datos.message || 'No se pudo registrar.', true);
