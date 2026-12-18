@@ -32,6 +32,8 @@
         ['panel.temporadas', 'Temporadas', 3, 'panel.temporadas*'],
         ['panel.usuarios.index', 'Usuarios', 3, 'panel.usuarios.*'],
         ['panel.descargas', 'App de escritorio', 3, 'panel.descargas*'],
+        ['panel.unidades.index', 'Unidades de medida', 4, 'panel.unidades.*'],
+        ['panel.admin.inventario', 'Ajustes de inventario', 4, 'panel.admin.inventario*'],
         ['panel.sitio', 'Personalizar tienda', 4, 'panel.sitio*'],
         ['panel.bitacora', 'Bitácora', 4, 'panel.bitacora'],
     ];

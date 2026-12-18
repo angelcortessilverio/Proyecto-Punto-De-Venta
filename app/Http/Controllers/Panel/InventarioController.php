@@ -22,6 +22,39 @@ class InventarioController extends Controller
         return view('panel.inventario.ajustes', ['puedeManual' => $request->user()->tieneNivel(Rol::DUENO)]);
     }
 
+    /** Administrador: lista de artículos para corregir existencias y mínimos sin escanear. */
+    public function administrar(Request $request)
+    {
+        $q = trim((string) $request->query('q'));
+        $articulos = Articulo::with(['producto', 'unidadMedida'])
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('codigo_barras', 'like', "%{$q}%")
+                ->orWhereHas('producto', fn ($p) => $p->where('nombre', 'like', "%{$q}%"))))
+            ->when($request->boolean('bajos'), fn ($w) => $w->whereColumn('stock', '<=', 'stock_minimo'))
+            ->orderBy('producto_id')->orderBy('id')->paginate(30)->withQueryString();
+
+        return view('panel.inventario.administrar', ['articulos' => $articulos]);
+    }
+
+    public function guardarAjuste(Request $request, Articulo $articulo, Inventario $inventario)
+    {
+        $datos = $request->validate([
+            'conteo' => ['required', 'numeric', 'min:0', 'max:1000000'],
+            'stock_minimo' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            'nota' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        try {
+            $mov = $inventario->ajustarConteo($articulo, (float) $datos['conteo'], 'manual', $datos['nota'] ?? null);
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['conteo' => $e->getMessage()]);
+        }
+        if (isset($datos['stock_minimo'])) {
+            $articulo->update(['stock_minimo' => $datos['stock_minimo']]);
+        }
+
+        return back()->with('ok', "{$articulo->producto->nombre} ({$articulo->unidadMedida->nombre}): ".($mov ? 'stock ajustado a '.(+$datos['conteo']).'.' : 'sin cambios en existencias.'));
+    }
+
     /** Busca un artículo. Por código (escaneo) cualquiera; por nombre solo dueño+. */
     public function buscar(Request $request)
     {

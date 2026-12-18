@@ -20,6 +20,7 @@ use App\Http\Controllers\Panel\ReporteController;
 use App\Http\Controllers\Panel\DescargasController;
 use App\Http\Controllers\Panel\SincronizacionController;
 use App\Http\Controllers\Panel\SitioController;
+use App\Http\Controllers\Panel\UnidadMedidaController;
 use App\Http\Controllers\Panel\UsuarioController;
 use App\Http\Controllers\Panel\PedidoController as PanelPedidoController;
 use App\Http\Controllers\Panel\ProductoController;
@@ -194,6 +195,9 @@ Route::prefix('panel')->name('panel.')->group(function () {
             Route::put('sitio/banners/{banner}', [SitioController::class, 'bannerUpdate'])->name('banners.update');
             Route::delete('sitio/banners/{banner}', [SitioController::class, 'bannerDestroy'])->name('banners.destroy');
             Route::get('bitacora', [SitioController::class, 'bitacora'])->name('bitacora');
+            Route::resource('unidades', UnidadMedidaController::class)->except(['create', 'show', 'edit'])->parameters(['unidades' => 'unidad']);
+            Route::get('admin/inventario', [InventarioController::class, 'administrar'])->name('admin.inventario');
+            Route::post('admin/inventario/{articulo}', [InventarioController::class, 'guardarAjuste'])->name('admin.inventario.guardar');
             Route::post('descargas/escritorio', [DescargasController::class, 'subir'])->name('descargas.subir');
         });
     });
